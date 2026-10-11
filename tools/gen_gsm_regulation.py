@@ -35,11 +35,11 @@ WINDOW = "gsm_win_regulation"
 # option buttons are 213 x 34, from 133 px below a card's top, 39 apart. (The earlier layout, 2026-10-10:
 # bottom row at y = 461, 245 x 337, buttons 213 x 38 from y = 599, 43 apart, card at x = 789.)
 CARD_X, CARD_Y, CARD_W, CARD_H = 532, 483, 245, 315
-BTN_Y0, BTN_DY, BTN_H = 616, 39, 34
+BTN_Y0, BTN_DY, BTN_H = 605, 38, 34   # five options: 4 px gaps (GSM: 5) to fit 315 px
 ANCHOR = ('buttonType = { name = "gsm_p26" quadTextureSprite = "GFX_gsm_panel" '
           'position = { x = 275 y = 483 } size = { x = 245 y = 315 } alwaysTransparent = yes }')
 EVENT = "gsm_ui.5"   # the event that opens gsm_win_regulation; its option buttons are drawn in the window too
-OPTIONS = ["off", "on", "index", "desk"]
+OPTIONS = ["off", "on", "index", "desk", "group"]   # "group" shows only once the empire has a holding group
 
 
 def extract_window(text, name):
@@ -116,7 +116,7 @@ def card(indent="\t\t"):
         'position = { x = %d y = %d } maxWidth = 205 maxHeight = 20 fixedsize = yes format = left '
         'vertical_alignment = center text_color_code = "W" alwaysTransparent = yes }' % (x + 28, y + 12),
         'instantTextBoxType = { name = "go_reg_t2" font = "cg_16b" text = "GO_REG_DRIP_DESC" '
-        'position = { x = %d y = %d } maxWidth = 213 maxHeight = 84 fixedsize = yes format = left '
+        'position = { x = %d y = %d } maxWidth = 213 maxHeight = 72 fixedsize = yes format = left '
         'vertical_alignment = top text_color_code = "v" alwaysTransparent = yes }' % (x + 16, y + 44),
     ]
     for n, key in enumerate(OPTIONS):

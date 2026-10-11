@@ -11,3 +11,12 @@
 @go_dk_cap_share   = 0.25   # no company above 25% of (portfolio value + this review's budget)
 @go_dk_max_lot     = 0.25   # never buy more than 25% of a company in one review (the impact model is linear)
 @go_dk_max_buys    = 10     # companies bought into per review, best expected value first (a performance bound)
+
+# Group Treasury (galactic_overhaul_gsm.4, option go_drip_group). Dan, 2026-10-11: form companies "as they
+# seem profitable", support and buffer viable members, never prop up failing ones. GSM's own rules decide
+# everything else (reserve @gsm_grp_reserve, support lot @gsm_grp_support_lot below @gsm_grp_support_px of
+# operating value, member cap @gsm_grp_max_members, subsidiary capital tiers as GSM's AI uses).
+@go_gt_hurdle = 0.012   # found a subsidiary only where the best colony's expected monthly return on new
+                        # capital (GSM's gsm_cv_<industry>) is at least this: 1.5x GSM's own hurdle (0.008)
+@go_gt_buffer = 0.1     # capital for a viable member whose cash has gone negative: clear it plus this share
+                        # of its capital

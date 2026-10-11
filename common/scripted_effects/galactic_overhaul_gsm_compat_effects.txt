@@ -25,3 +25,27 @@ go_gsm_tax_keep = {
 	gsm_sec_tax_calc = yes
 	set_variable = { which = go_tx_gain value = gsm_t_pay }
 }
+
+# Home empire scope (GSM's gsm_cv_* figures live there), group in event_target:go_grp. Keeps the best
+# industry so far in go_gt_ind / go_gt_best: open to the empire (GSM's own gsm_gen_ind_ok_* trigger),
+# expected monthly return on new capital at its best colony (gsm_cv_*, GSM's founding signal) at least
+# @go_gt_hurdle, and run by no member yet - a new market for the group. galactic_overhaul_gsm.4 calls it
+# once per industry; GSM's gsm_grp.4 still runs its full founding check (slot, capacity, HQ, cash).
+go_gt_consider = {
+	if = {
+		limit = {
+			gsm_gen_ind_ok_$IND$ = yes
+			is_variable_set = gsm_cv_$IND$
+			check_variable = { which = gsm_cv_$IND$ value >= @go_gt_hurdle }
+			check_variable = { which = gsm_cv_$IND$ value > go_gt_best }
+			NOT = {
+				any_country = {
+					go_gsm_in_our_group = yes
+					check_variable = { which = gsm_ind value = $ID$ }
+				}
+			}
+		}
+		set_variable = { which = go_gt_best value = gsm_cv_$IND$ }
+		set_variable = { which = go_gt_ind value = $ID$ }
+	}
+}

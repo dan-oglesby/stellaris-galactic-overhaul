@@ -6,4 +6,24 @@ go_drip_is_off = {
 	NOT = { has_policy_flag = go_drip_active }
 	NOT = { has_policy_flag = go_drip_index }
 	NOT = { has_policy_flag = go_drip_desk }
+	NOT = { has_policy_flag = go_drip_group }
+}
+
+# Company scope: a live member of the group in event_target:go_grp (galactic_overhaul_gsm.4).
+go_gsm_in_our_group = {
+	gsm_is_live_company = yes
+	has_country_flag = gsm_in_grp
+	exists = event_target:gsm_grp@this
+	event_target:gsm_grp@this = { is_same_value = event_target:go_grp }
+}
+
+# Company scope: a member the group should not put money into (Dan, 2026-10-11: "don't fully prop up
+# companies that are failing"). GSM's own verdicts: a risk warning (gsm_st - a year of losses, or a
+# shrinking loss-making shell, heading for delisting or liquidation), or earnings negative on GSM's
+# slow 12-month baseline (gsm_np_ly). A dip in the short-term trend (gsm_np_ema) is not failing.
+go_gsm_member_failing = {
+	OR = {
+		has_country_flag = gsm_st
+		check_variable = { which = gsm_np_ly value < 0 }
+	}
 }

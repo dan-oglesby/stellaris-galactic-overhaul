@@ -141,3 +141,39 @@ go_reg_drip_desk_no = {
 	allow = { always = yes }
 	effect = { custom_tooltip = GO_REG_DRIP_COOLDOWN_TT }
 }
+
+# ---- go_drip_group (only once the empire has formed a holding group)
+go_reg_drip_group_cur = {
+	potential = { exists = from from = { has_policy_flag = go_drip_group } }
+	allow = { always = yes }
+	effect = { custom_tooltip = GO_REG_DRIP_CURRENT_TT }
+}
+go_reg_drip_group_set = {
+	potential = {
+		exists = from
+		from = {
+			has_country_flag = gsm_has_group
+			NOT = { has_policy_flag = go_drip_group }
+			can_change_policy = go_dividend_reinvestment
+		}
+	}
+	allow = { always = yes }
+	effect = {
+		custom_tooltip = GO_REG_DRIP_SET_GROUP_TT
+		hidden_effect = {
+			from = { set_policy = { policy = go_dividend_reinvestment option = go_drip_group cooldown = yes } }
+		}
+	}
+}
+go_reg_drip_group_no = {
+	potential = {
+		exists = from
+		from = {
+			has_country_flag = gsm_has_group
+			NOT = { has_policy_flag = go_drip_group }
+			NOT = { can_change_policy = go_dividend_reinvestment }
+		}
+	}
+	allow = { always = yes }
+	effect = { custom_tooltip = GO_REG_DRIP_COOLDOWN_TT }
+}

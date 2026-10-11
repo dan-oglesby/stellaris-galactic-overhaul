@@ -9,7 +9,8 @@ namespace = galactic_overhaul_gsm
 #   go_drip_on     reinvest what each company paid in that same company   (flag go_drip_active)
 #   go_drip_index  reinvest all of it towards a market-cap-weighted portfolio (flag go_drip_index)
 #   go_drip_desk   quarterly value trading against fundamental value     (flag go_drip_desk)
-#   go_drip_group  all of it into the empire's holding group, which is then run (flag go_drip_group)
+#   go_drip_group  all of it into the empire's holding group     (flag go_drip_group)
+# Running the group itself is separate: galactic_overhaul_gsm.4, policy go_group_management.
 # Purchases go through GSM's own quote/buy API - the same path its AI uses
 # (gsm_ai_buy_within_budget) - so the fee, price impact, foreign-ownership limits, contact rules,
 # sanctions and affordability all apply exactly as for a manual purchase. Nothing of GSM is overridden.
@@ -452,7 +453,8 @@ country_event = {
 		}
 
 		# ---------------------------------------------------------------- group treasury
-		# all dividends into the empire's holding group, which is then run - galactic_overhaul_gsm.4
+		# all dividends into the empire's holding group - galactic_overhaul_gsm.5 (running the group is .4's
+		# job, for every player group, whatever this setting)
 		else_if = {
 			limit = {
 				has_policy_flag = go_drip_group
@@ -460,7 +462,7 @@ country_event = {
 				exists = event_target:gsm_grpof@this
 				event_target:gsm_grpof@this = { gsm_is_live_group = yes }
 			}
-			country_event = { id = galactic_overhaul_gsm.4 }
+			country_event = { id = galactic_overhaul_gsm.5 }
 		}
 
 		# start the lifetime total at 0 so the log never prints an empty value
@@ -587,23 +589,44 @@ country_event = {
 }
 
 # ============================================================================
-# galactic_overhaul_gsm.4 - Group Treasury (option go_drip_group), quarterly, fired from .1.
-# Holder (empire) scope; the empire's holding group is live (checked in .1). Dan, 2026-10-11: all
-# dividend income goes into the group; the group forms companies "as they seem profitable", and support
-# is "part of the automation if [it seems] reasonable: don't fully prop up companies that are failing but
+# galactic_overhaul_gsm.4 - holding group management, quarterly, for any player empire that controls a
+# Galactic Stock Market holding group, whatever its Dividend Reinvestment setting (Dan, 2026-10-11:
+# "have the group behavior default to the automation we built"). Policy go_group_management can set it
+# to Manual (flag go_grp_manual); without that flag it runs - automated is the default.
+# What it does (Dan, 2026-10-11): the group forms companies "as they seem profitable", and support is
+# "part of the automation if [it seems] reasonable: don't fully prop up companies that are failing but
 # strategically enter new markets or buffer downturns". Never forms or lists a group (Dan's choice).
-# Every action is one of GSM's own: injection (gsm_fn.29), new member (gsm_grp.2), capital for a member
-# (gsm_grp.9), support purchase (gsm_grp.8), subsidiary (gsm_grp.4), the rescue switch (gsm_g_rescue,
-# read by gsm_grp.7) - so GSM's reserves, caps, prices and fees apply unchanged.
-# Order: money in, members in, buffer the viable members in trouble, buy the viable cheap ones, then
-# found with what is left (subsidiaries keep @gsm_grp_reserve, as GSM requires).
+# Every action is one of GSM's own: new member (gsm_grp.2), capital for a member (gsm_grp.9), support
+# purchase (gsm_grp.8), subsidiary (gsm_grp.4), the rescue switch (gsm_g_rescue, read by gsm_grp.7) -
+# so GSM's reserves, caps, prices and fees apply unchanged. Money arrives separately: the dividend
+# option go_drip_group puts dividends into the group (galactic_overhaul_gsm.5, which runs first in the
+# same pulse: the on_action lists .1 before .4).
+# Order: members in, buffer the viable members in trouble, buy the viable cheap ones, then found with
+# what is left (subsidiaries keep @gsm_grp_reserve, as GSM requires).
 # ============================================================================
 country_event = {
 	id = galactic_overhaul_gsm.4
 	hide_window = yes
 	is_triggered_only = yes
 
+	trigger = {
+		is_ai = no
+		NOT = { has_policy_flag = go_grp_manual }
+		has_country_flag = gsm_has_group
+		exists = event_target:gsm_grpof@this
+		event_target:gsm_grpof@this = { gsm_is_live_group = yes }
+		has_global_flag = gsm_initialized
+		exists = event_target:gsm_exchange
+		event_target:gsm_exchange = {
+			check_variable = { which = gsm_t_qend value = 1 }
+		}
+		NOT = {
+			check_variable = { which = go_gt_last value = event_target:gsm_exchange.gsm_month }
+		}
+	}
+
 	immediate = {
+		set_variable = { which = go_gt_last value = event_target:gsm_exchange.gsm_month }
 		save_event_target_as = go_drip_holder
 		event_target:gsm_grpof@this = {
 			save_event_target_as = go_grp
@@ -621,47 +644,6 @@ country_event = {
 				exists = event_target:gsm_t_ctl
 				event_target:gsm_t_ctl = { is_same_value = event_target:go_drip_holder }
 			}
-			# ------------------------------------------------ 1. all dividend income, net of tax, into the group
-			set_variable = { which = go_gt_div value = 0 }
-			every_country = {
-				limit = {
-					gsm_is_security = yes
-					check_variable = { which = gsm_div_ps value > 0 }
-					check_variable = { which = gsm_shares value > 0 }
-				}
-				save_event_target_as = go_drip_co
-				if = {
-					limit = { event_target:go_drip_holder = { has_country_flag = gsm_holds@event_target:go_drip_co } }
-					set_variable = { which = gsm_t_iid value = event_target:go_drip_holder.gsm_iid }
-					gsm_gen_hold_get = yes
-					event_target:go_drip_holder = {
-						set_variable = { which = go_ix_pay value = event_target:go_drip_co.gsm_t_hold }
-						multiply_variable = { which = go_ix_pay value = event_target:go_drip_co.gsm_div_ps }
-						go_gsm_tax_keep = yes
-						multiply_variable = { which = go_ix_pay value = go_tx_div }
-						change_variable = { which = go_gt_div value = go_ix_pay }
-					}
-				}
-			}
-			# never more than is in the stockpile (GSM refuses the whole injection otherwise)
-			export_resource_stockpile_to_variable = { resource = trade variable = go_gt_stock }
-			if = {
-				limit = { check_variable = { which = go_gt_div value > go_gt_stock } }
-				set_variable = { which = go_gt_div value = go_gt_stock }
-			}
-			if = {
-				limit = { check_variable = { which = go_gt_div value >= 1 } }
-				save_event_target_as = gsm_t_injector
-				event_target:go_grp = {
-					set_variable = { which = gsm_t_inj value = event_target:go_drip_holder.go_gt_div }
-					gsm_company_inject = yes
-				}
-				if = {
-					limit = { event_target:go_grp = { check_variable = { which = gsm_t_inj_ok value = 1 } } }
-					change_variable = { which = go_drip_spent_q value = event_target:go_grp.gsm_t_proceeds }
-				}
-			}
-
 			# ------------------------------------------------ 2. switches
 			# GSM's blanket price support would also buy failing members: off - step 4 buys selectively.
 			# GSM's rescue switch acts on any member in distress: on only while no member is failing.
@@ -801,8 +783,76 @@ country_event = {
 			}
 			if = {
 				limit = { go_debug_on = yes }
-				log = "GALACTIC_OVERHAUL_GSM: [This.GetName] group treasury put [This.go_drip_spent_q] trade into the group; members added [This.go_gt_added], capital for [This.go_gt_capital], support purchases tried [This.go_gt_support], founded industry [This.go_gt_ind] (0 = none), failing member [This.go_gt_failing]"
+				log = "GALACTIC_OVERHAUL_GSM: [This.GetName] group management: members added [This.go_gt_added], capital for [This.go_gt_capital], support purchases tried [This.go_gt_support], founded industry [This.go_gt_ind] (0 = none), failing member [This.go_gt_failing]"
 			}
+		}
+	}
+}
+
+# ============================================================================
+# galactic_overhaul_gsm.5 - Dividend Reinvestment option go_drip_group: all dividend income, net of
+# GSM's securities tax, into the empire's holding group as new group shares (GSM's injection,
+# gsm_fn.29). Fired from .1 (holder scope; group live). Only while the empire controls the group: GSM's
+# injection requires holding over half. What the group then does with the cash is .4's job.
+# ============================================================================
+country_event = {
+	id = galactic_overhaul_gsm.5
+	hide_window = yes
+	is_triggered_only = yes
+
+	immediate = {
+		save_event_target_as = go_drip_holder
+		event_target:gsm_grpof@this = {
+			save_event_target_as = go_grp
+			gsm_company_controller = yes
+		}
+		if = {
+			limit = {
+				event_target:go_grp = { check_variable = { which = gsm_t_has_ctl value = 1 } }
+				exists = event_target:gsm_t_ctl
+				event_target:gsm_t_ctl = { is_same_value = event_target:go_drip_holder }
+			}
+			# all dividend income, net of tax
+			set_variable = { which = go_gt_div value = 0 }
+			every_country = {
+				limit = {
+					gsm_is_security = yes
+					check_variable = { which = gsm_div_ps value > 0 }
+					check_variable = { which = gsm_shares value > 0 }
+				}
+				save_event_target_as = go_drip_co
+				if = {
+					limit = { event_target:go_drip_holder = { has_country_flag = gsm_holds@event_target:go_drip_co } }
+					set_variable = { which = gsm_t_iid value = event_target:go_drip_holder.gsm_iid }
+					gsm_gen_hold_get = yes
+					event_target:go_drip_holder = {
+						set_variable = { which = go_ix_pay value = event_target:go_drip_co.gsm_t_hold }
+						multiply_variable = { which = go_ix_pay value = event_target:go_drip_co.gsm_div_ps }
+						go_gsm_tax_keep = yes
+						multiply_variable = { which = go_ix_pay value = go_tx_div }
+						change_variable = { which = go_gt_div value = go_ix_pay }
+					}
+				}
+			}
+			# never more than is in the stockpile (GSM refuses the whole injection otherwise)
+			export_resource_stockpile_to_variable = { resource = trade variable = go_gt_stock }
+			if = {
+				limit = { check_variable = { which = go_gt_div value > go_gt_stock } }
+				set_variable = { which = go_gt_div value = go_gt_stock }
+			}
+			if = {
+				limit = { check_variable = { which = go_gt_div value >= 1 } }
+				save_event_target_as = gsm_t_injector
+				event_target:go_grp = {
+					set_variable = { which = gsm_t_inj value = event_target:go_drip_holder.go_gt_div }
+					gsm_company_inject = yes
+				}
+				if = {
+					limit = { event_target:go_grp = { check_variable = { which = gsm_t_inj_ok value = 1 } } }
+					change_variable = { which = go_drip_spent_q value = event_target:go_grp.gsm_t_proceeds }
+				}
+			}
+
 		}
 	}
 }

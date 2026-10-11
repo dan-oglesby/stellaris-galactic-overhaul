@@ -1,7 +1,8 @@
-# Galactic Stock Market compatibility: dividend reinvestment check (merges additively into the
+# Galactic Stock Market compatibility: dividend reinvestment and holding group management checks (merges additively into the
 # monthly pulse). The event itself decides whether a payout has just happened.
 on_monthly_pulse_country = {
 	events = {
 		galactic_overhaul_gsm.1
+		galactic_overhaul_gsm.4   # holding group management (after .1: dividends arrive first)
 	}
 }

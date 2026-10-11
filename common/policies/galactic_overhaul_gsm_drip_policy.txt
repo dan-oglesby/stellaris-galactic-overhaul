@@ -4,7 +4,7 @@
 # reinvest each company's dividend in that company; put all dividends towards a
 # market-cap-weighted (index-like) portfolio; or run an active value-trading desk
 # (galactic_overhaul_gsm.1); or, once the empire has formed a holding group, put all dividends
-# into that group and run it (galactic_overhaul_gsm.4). Without that mod the
+# into that group (galactic_overhaul_gsm.5). Without that mod the
 # policy never appears and nothing runs.
 go_dividend_reinvestment = {
 	# 4.5 groups policies under collapsible category headers. Natural home plus the mod's own
@@ -64,9 +64,9 @@ go_dividend_reinvestment = {
 		}
 	}
 
-	# all dividends go into the empire's own holding group (GSM 2026-10-11), which then runs itself:
-	# new members, capital for viable members in a downturn, support purchases, a subsidiary in the
-	# most profitable missing industry - galactic_overhaul_gsm.4. Only once the empire has formed a group.
+	# all dividends go into the empire's own holding group (GSM 2026-10-11) as new group shares -
+	# galactic_overhaul_gsm.5. Only once the empire has formed a group. Running the group is separate
+	# (galactic_overhaul_gsm.4, policy go_group_management) and happens whatever this option is.
 	option = {
 		name = "go_drip_group"
 		icon = "GFX_diplomatic_stance_supremacy"

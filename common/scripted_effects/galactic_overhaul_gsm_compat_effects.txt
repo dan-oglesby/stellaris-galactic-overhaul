@@ -1,0 +1,27 @@
+# Galactic Stock Market compatibility - helpers for events/galactic_overhaul_gsm_compat_events.txt.
+
+# Holder country scope; company or holding group in event_target:go_drip_co.
+# -> go_tx_div  = the share of a dividend from it that this holder keeps after GSM's securities tax
+#    go_tx_gain = the share of a capital gain on it that this holder keeps after that tax
+# (1 = untaxed). GSM's securities tax (its 2026-10-11 update) is levied by a company's home on
+# FOREIGN holders only: dividends are withheld at @gsm_stx_std or @gsm_stx_div_high, gains on a sale
+# at @gsm_stx_std or @gsm_stx_gain_high, by the home's securities-tax policy. Rather than copy those
+# rules, this asks GSM's own calculator (gsm_sec_tax_calc) for the tax on a payment of 1. Both GSM
+# effects used here only set temporaries: gsm_company_peek_home is GSM's documented side-effect-free
+# home lookup, and gsm_sec_tax_calc is called WITHOUT gsm_sec_tax_credit, so nothing is paid.
+go_gsm_tax_keep = {
+	event_target:go_drip_co = {
+		gsm_company_peek_home = yes
+		save_event_target_as = gsm_t_payer
+	}
+	set_variable = { which = gsm_t_pay value = 1 }
+	set_variable = { which = gsm_t_stax value = 1 }
+	set_variable = { which = gsm_t_shigh value = @gsm_stx_div_high }
+	gsm_sec_tax_calc = yes
+	set_variable = { which = go_tx_div value = gsm_t_pay }
+	set_variable = { which = gsm_t_pay value = 1 }
+	set_variable = { which = gsm_t_stax value = 1 }
+	set_variable = { which = gsm_t_shigh value = @gsm_stx_gain_high }
+	gsm_sec_tax_calc = yes
+	set_variable = { which = go_tx_gain value = gsm_t_pay }
+}

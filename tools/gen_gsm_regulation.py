@@ -29,12 +29,16 @@ GSM = Path(r"C:\Program Files (x86)\Steam\steamapps\workshop\content\281990\3813
 OUT = REPO / "interface" / "zz_go_gsm_regulation.gui"
 WINDOW = "gsm_win_regulation"
 
-# Designed against GSM 1.0.0: bottom-row cards at y = 461, 245 x 337, columns 257 apart; the
-# fourth bottom-row column (x = 789) is empty. Option buttons 213 x 38 from y = 599, 43 apart.
-CARD_X, CARD_Y, CARD_W, CARD_H = 789, 461, 245, 337
-BTN_Y0, BTN_DY = 599, 43
-ANCHOR = ('buttonType = { name = "gsm_p30" quadTextureSprite = "GFX_gsm_panel" '
-          'position = { x = 532 y = 461 } size = { x = 245 y = 337 } alwaysTransparent = yes }')
+# Designed against GSM's 2026-10-11 layout (its descriptor still says 1.0.0, so the window's sha in the
+# generated header is what identifies a GSM build): page 1 has four cards on top and two on the bottom
+# row at y = 483, 245 x 315, columns 257 apart; the third bottom-row column (x = 532) is empty. GSM's own
+# option buttons are 213 x 34, from 133 px below a card's top, 39 apart. (The earlier layout, 2026-10-10:
+# bottom row at y = 461, 245 x 337, buttons 213 x 38 from y = 599, 43 apart, card at x = 789.)
+CARD_X, CARD_Y, CARD_W, CARD_H = 532, 483, 245, 315
+BTN_Y0, BTN_DY, BTN_H = 616, 39, 34
+ANCHOR = ('buttonType = { name = "gsm_p26" quadTextureSprite = "GFX_gsm_panel" '
+          'position = { x = 275 y = 483 } size = { x = 245 y = 315 } alwaysTransparent = yes }')
+EVENT = "gsm_ui.5"   # the event that opens gsm_win_regulation; its option buttons are drawn in the window too
 OPTIONS = ["off", "on", "index", "desk"]
 
 
@@ -54,16 +58,48 @@ def extract_window(text, name):
     raise SystemExit("unbalanced braces in %s" % name)
 
 
-def check_layout(block):
+def option_buttons(gui_text):
+    """(name, x, y) of every option button GSM draws on the regulation page. Since 2026-10-11 GSM places its
+    policy buttons as event options (one custom_gui container per option of gsm_ui.5), not as window
+    elements, so a free-slot check that only reads the window would miss them."""
+    ev = (GSM / "events" / "gsm_gen_ui_events.txt").read_text(encoding="utf-8", errors="replace")
+    # the definition's own line, not one of the many `country_event = { id = gsm_ui.5 }` calls
+    m = re.search(r"^\s*id = %s\s*$" % re.escape(EVENT), ev, re.M)
+    i = m.start() if m else -1
+    if i < 0:
+        raise SystemExit("GSM no longer defines event %s - the card cannot be placed" % EVENT)
+    s, depth, body = ev.rfind("country_event", 0, i), 0, ""
+    for j in range(s, len(ev)):
+        depth += {"{": 1, "}": -1}.get(ev[j], 0)
+        if ev[j] == "}" and depth == 0:
+            body = ev[s:j + 1]
+            break
+    out = []
+    for name in re.findall(r'custom_gui = "(\w+)"', body):
+        m = re.search(r'name = "%s".*?name = "option_button"[^}]*?position = \{ x = (-?\d+) y = (-?\d+) \}'
+                      % re.escape(name), gui_text, re.S)
+        if m:
+            out.append((name, int(m.group(1)), int(m.group(2))))
+    return out
+
+
+def in_slot(x, y):
+    return CARD_X - 10 <= x < CARD_X + CARD_W and CARD_Y <= y < CARD_Y + CARD_H
+
+
+def check_layout(block, gui_text):
     """Refuse unless GSM's layout is the one the card was designed against."""
     problems = []
     if ANCHOR not in block:
-        problems.append("the third bottom-row card (gsm_p30) moved or changed size")
+        problems.append("the second bottom-row card (gsm_p26) moved or changed size")
     if "size = { width = 1440 height = 810 }" not in block:
         problems.append("the window is no longer 1440 x 810")
     for x, y in re.findall(r"position = \{ x = (-?\d+) y = (-?\d+) \}", block):
-        if CARD_X - 10 <= int(x) < CARD_X + CARD_W and CARD_Y <= int(y) < CARD_Y + CARD_H:
+        if in_slot(int(x), int(y)):
             problems.append("something now occupies the free slot at x=%s y=%s" % (x, y))
+    for name, x, y in option_buttons(gui_text):
+        if in_slot(x, y):
+            problems.append("GSM option button %s now sits in the free slot at x=%d y=%d" % (name, x, y))
     if problems:
         raise SystemExit("GSM's regulation layout changed - card not generated:\n  " + "\n  ".join(problems))
 
@@ -80,8 +116,8 @@ def card(indent="\t\t"):
         'position = { x = %d y = %d } maxWidth = 205 maxHeight = 20 fixedsize = yes format = left '
         'vertical_alignment = center text_color_code = "W" alwaysTransparent = yes }' % (x + 28, y + 12),
         'instantTextBoxType = { name = "go_reg_t2" font = "cg_16b" text = "GO_REG_DRIP_DESC" '
-        'position = { x = %d y = %d } maxWidth = 213 maxHeight = 52 fixedsize = yes format = left '
-        'vertical_alignment = top text_color_code = "v" alwaysTransparent = yes }' % (x + 16, y + 80),
+        'position = { x = %d y = %d } maxWidth = 213 maxHeight = 84 fixedsize = yes format = left '
+        'vertical_alignment = top text_color_code = "v" alwaysTransparent = yes }' % (x + 16, y + 44),
     ]
     for n, key in enumerate(OPTIONS):
         by = BTN_Y0 + n * BTN_DY
@@ -90,9 +126,9 @@ def card(indent="\t\t"):
                                            ("no", "GFX_gsm_btn_off", True)):
             L.append(
                 'effectButtonType = { name = "go_reg_%s_%s" quadTextureSprite = "%s" position = { x = %d y = %d } '
-                'size = { x = 213 y = 38 } font = "cg_16b" buttonText = "GO_REG_DRIP_%s_%s" format = center '
+                'size = { x = 213 y = %d } font = "cg_16b" buttonText = "GO_REG_DRIP_%s_%s" format = center '
                 'effect = "go_reg_drip_%s_%s"%s }'
-                % (key, state, sprite, x + 16, by, key.upper(), state.upper(), key, state,
+                % (key, state, sprite, x + 16, by, BTN_H, key.upper(), state.upper(), key, state,
                    " alwaysTransparent = yes" if transparent else ' clicksound = "interface"'))
     return "\n".join(indent + l for l in L) + "\n"
 
@@ -103,7 +139,7 @@ def build():
         raise SystemExit("Galactic Stock Market not found at %s" % GSM)
     text = src.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
     block = extract_window(text, WINDOW)
-    check_layout(block)
+    check_layout(block, text)
     version = "unknown"
     desc = GSM / "descriptor.mod"
     if desc.exists():

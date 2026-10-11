@@ -10,8 +10,13 @@ namespace = galactic_overhaul_gsm
 #   go_drip_index  reinvest all of it towards a market-cap-weighted portfolio (flag go_drip_index)
 #   go_drip_desk   quarterly value trading against fundamental value     (flag go_drip_desk)
 # Purchases go through GSM's own quote/buy API - the same path its AI uses
-# (gsm_ai_buy_within_budget) - so the 1 % fee, price impact, foreign-ownership limits, contact
-# rules and affordability all apply exactly as for a manual purchase. Nothing of GSM is overridden.
+# (gsm_ai_buy_within_budget) - so the fee, price impact, foreign-ownership limits, contact rules,
+# sanctions and affordability all apply exactly as for a manual purchase. Nothing of GSM is overridden.
+# GSM's 2026-10-11 update added a securities tax (withholding on dividends paid to foreign holders,
+# tax on a foreign seller's gain), per-trader fee rates under sanctions, an order ticket (gsm_t_oq) and
+# holding groups (country type gsm_group, which also pay dividends). Budgets here are net of that tax
+# (go_gsm_tax_keep asks GSM's own calculator), fees come from GSM's own rate, and gsm_t_oq is reset
+# before each quote. Reinvest-in-payer covers groups; the index and the desk trade companies only.
 #
 # Design notes (read against GSM's files):
 # - Timing. GSM runs its whole market once a month from on_monthly_pulse (gsm_core.100) and
@@ -65,7 +70,8 @@ country_event = {
 			limit = { has_policy_flag = go_drip_active }
 			every_country = {
 				limit = {
-					is_country_type = gsm_company
+					# a company or (GSM 2026-10-11) a holding group: both pay dividends to their holders
+					gsm_is_security = yes
 					check_variable = { which = gsm_div_ps value > 0 }
 					check_variable = { which = gsm_price value > 0 }
 					check_variable = { which = gsm_shares value > 0 }
@@ -80,9 +86,12 @@ country_event = {
 					gsm_gen_hold_get = yes
 					save_event_target_as = gsm_t_tc
 					event_target:go_drip_holder = {
-						# budget = holding x dividend per share = what this company just paid us
+						# budget = holding x dividend per share x the share GSM's securities tax let us keep
+						# = what this company actually paid us
 						set_variable = { which = go_drip_budget value = event_target:go_drip_co.gsm_t_hold }
 						multiply_variable = { which = go_drip_budget value = event_target:go_drip_co.gsm_div_ps }
+						go_gsm_tax_keep = yes
+						multiply_variable = { which = go_drip_budget value = go_tx_div }
 						country_event = { id = galactic_overhaul_gsm.2 }
 					}
 				}
@@ -122,6 +131,8 @@ country_event = {
 							limit = { event_target:go_drip_co = { check_variable = { which = gsm_div_ps value > 0 } } }
 							set_variable = { which = go_ix_pay value = event_target:go_drip_co.gsm_t_hold }
 							multiply_variable = { which = go_ix_pay value = event_target:go_drip_co.gsm_div_ps }
+							go_gsm_tax_keep = yes   # net of GSM's dividend withholding
+							multiply_variable = { which = go_ix_pay value = go_tx_div }
 							change_variable = { which = go_drip_budget value = go_ix_pay }
 						}
 					}
@@ -198,7 +209,8 @@ country_event = {
 		#   - each month a price closes @gsm_price_lambda of the gap to its target price, so over a
 		#     quarter it closes conv = 1 - (1 - lambda)^3 of it (0.657 at lambda 0.3);
 		#   - a quarter's dividend is about a quarter of the trailing twelve months' (gsm_div_ttm);
-		#   - every trade pays @gsm_trade_fee, and moving a fraction f of a company's shares moves its
+		#   - every trade pays our fee rate (GSM's gsm_trade_fee_rate: @gsm_trade_fee, more under
+#     sanctions), and moving a fraction f of a company's shares moves its
 		#     price by @gsm_impact_k x f (the trade itself executes at half of that move).
 		# Expected quarterly return of holding a share, as a fraction of its price:
 		#   h = conv x (target / price - 1) + (dividends ttm / 4) / price
@@ -209,7 +221,9 @@ country_event = {
 		# where the extra price impact cancels the edge. Companies are filled best edge first.
 		# Selling a held position now instead of holding it a quarter is worth it when
 		#   -h - fee > 0   (the expected loss exceeds the exit fee), up to f = (-h - fee) / k.
-		# Unchanged rules: distressed holdings are always sold; companies of our own empire are never
+		# GSM's securities tax: dividends count net of withholding; a buy's edge also loses the tax on the
+# expected gain at exit; a sale is re-checked against the tax GSM's own quote shows (event .3).
+# Unchanged rules: distressed holdings are always sold; companies of our own empire are never
 		# sold; budget @go_dk_spend_share of trade above @go_dk_reserve; no company above
 		# @go_dk_cap_share of the portfolio. Dividends stay as trade and feed the budget.
 		else_if = {
@@ -225,7 +239,10 @@ country_event = {
 			multiply_variable = { which = go_dk_conv value = go_dk_pw }
 			multiply_variable = { which = go_dk_conv value = -1 }
 			change_variable = { which = go_dk_conv value = 1 }
-			set_variable = { which = go_dk_fee2 value = @gsm_trade_fee }
+			# our fee rate as GSM charges it: @gsm_trade_fee, raised while we are under economic sanctions
+			gsm_trade_fee_rate = yes
+			set_variable = { which = go_dk_fee value = gsm_t_feer }
+			set_variable = { which = go_dk_fee2 value = go_dk_fee }
 			multiply_variable = { which = go_dk_fee2 value = 2 }
 			set_variable = { which = go_dk_kc2 value = @gsm_impact_k }
 			multiply_variable = { which = go_dk_kc2 value = go_dk_conv }
@@ -242,18 +259,37 @@ country_event = {
 				if = {
 					limit = { check_variable = { which = gsm_target value > 0 } }
 					set_variable = { which = go_dk_ok value = 1 }
-					set_variable = { which = go_dk_h value = gsm_target }
-					divide_variable = { which = go_dk_h value = gsm_price }
-					change_variable = { which = go_dk_h value = -1 }
-					multiply_variable = { which = go_dk_h value = event_target:go_drip_holder.go_dk_conv }
+					# what GSM's securities tax lets us keep of this company's dividends and gains
+					save_event_target_as = go_drip_co
+					event_target:go_drip_holder = { go_gsm_tax_keep = yes }
+					# g = expected price return over the quarter
+					set_variable = { which = go_dk_g value = gsm_target }
+					divide_variable = { which = go_dk_g value = gsm_price }
+					change_variable = { which = go_dk_g value = -1 }
+					multiply_variable = { which = go_dk_g value = event_target:go_drip_holder.go_dk_conv }
+					# y = a quarter's dividend yield, after withholding
 					set_variable = { which = go_dk_y value = 0 }
 					if = {
 						limit = { check_variable = { which = gsm_div_ttm value > 0 } }
 						set_variable = { which = go_dk_y value = gsm_div_ttm }
 						divide_variable = { which = go_dk_y value = 4 }
 						divide_variable = { which = go_dk_y value = gsm_price }
+						multiply_variable = { which = go_dk_y value = event_target:go_drip_holder.go_tx_div }
 					}
+					set_variable = { which = go_dk_h value = go_dk_g }
 					change_variable = { which = go_dk_h value = go_dk_y }
+					# hf = h + exit fee: negative means holding a quarter is expected to lose more than selling costs
+					set_variable = { which = go_dk_hf value = go_dk_h }
+					change_variable = { which = go_dk_hf value = event_target:go_drip_holder.go_dk_fee }
+					# gain tax per unit of price, charged when a position bought now is sold at a gain
+					set_variable = { which = go_dk_gt value = 0 }
+					if = {
+						limit = { check_variable = { which = go_dk_g value > 0 } }
+						set_variable = { which = go_dk_gt value = event_target:go_drip_holder.go_tx_gain }
+						multiply_variable = { which = go_dk_gt value = -1 }
+						change_variable = { which = go_dk_gt value = 1 }
+						multiply_variable = { which = go_dk_gt value = go_dk_g }
+					}
 				}
 			}
 
@@ -272,22 +308,18 @@ country_event = {
 							has_country_flag = gsm_distress
 							AND = {
 								check_variable = { which = go_dk_ok value = 1 }
-								check_variable_arithmetic = {
-									which = go_dk_h
-									add = @gsm_trade_fee
-									value < 0
-								}
+								check_variable = { which = go_dk_hf value < 0 }
 							}
 						}
 					}
 					save_event_target_as = gsm_t_tc
 					event_target:go_drip_holder = {
-						# fraction of the company to sell: everything when distressed, else (-h - fee) / k
+						# fraction of the company to sell: everything when distressed, else -hf / k = (-h - fee) / k
+							# (.3 shrinks it further if GSM's quote shows a securities tax on the gain)
 						set_variable = { which = gsm_t_lotf value = 1 }
 						if = {
 							limit = { NOT = { event_target:go_drip_co = { has_country_flag = gsm_distress } } }
-							set_variable = { which = gsm_t_lotf value = event_target:go_drip_co.go_dk_h }
-							change_variable = { which = gsm_t_lotf value = @gsm_trade_fee }
+							set_variable = { which = gsm_t_lotf value = event_target:go_drip_co.go_dk_hf }
 							multiply_variable = { which = gsm_t_lotf value = -1 }
 							divide_variable = { which = gsm_t_lotf value = @gsm_impact_k }
 						}
@@ -323,13 +355,14 @@ country_event = {
 						change_variable = { which = go_dk_pv value = event_target:go_drip_co.go_dk_val }
 					}
 				}
-				# edge = h - 2 x fee (-1 when there is no target price: never a buy)
+				# edge = h - 2 x fee - gain tax on the exit (-1 when there is no target price: never a buy)
 				set_variable = { which = go_dk_e value = -1 }
 				set_variable = { which = go_dk_want value = 0 }
 				if = {
 					limit = { check_variable = { which = go_dk_ok value = 1 } }
 					set_variable = { which = go_dk_e value = go_dk_h }
 					subtract_variable = { which = go_dk_e value = event_target:go_drip_holder.go_dk_fee2 }
+					subtract_variable = { which = go_dk_e value = go_dk_gt }
 					if = {
 						limit = { check_variable = { which = go_dk_e value > 0 } }
 						# f = edge / (2 k conv), at most @go_dk_max_lot of the company; spend = f x shares x price x (1 + fee)
@@ -342,7 +375,9 @@ country_event = {
 						set_variable = { which = go_dk_want value = go_dk_f }
 						multiply_variable = { which = go_dk_want value = gsm_shares }
 						multiply_variable = { which = go_dk_want value = gsm_price }
-						multiply_variable = { which = go_dk_want value = 1.01 }
+						set_variable = { which = go_dk_fm value = event_target:go_drip_holder.go_dk_fee }
+						change_variable = { which = go_dk_fm value = 1 }
+						multiply_variable = { which = go_dk_want value = go_dk_fm }
 					}
 				}
 			}
@@ -441,10 +476,16 @@ country_event = {
 	is_triggered_only = yes
 
 	immediate = {
-		# estimated whole shares at price + 1 % fee; nothing to do below one share
+		# GSM's order ticket (2026-10-11) sizes a quote by gsm_t_oq when it is set; GSM clears it after
+		# its own trades, but make sure our lot size is the one used
+		set_variable = { which = gsm_t_oq value = 0 }
+		# estimated whole shares at price + our fee rate; nothing to do below one share
+		gsm_trade_fee_rate = yes
+		set_variable = { which = go_drip_fm value = gsm_t_feer }
+		change_variable = { which = go_drip_fm value = 1 }
 		set_variable = { which = go_drip_est value = go_drip_budget }
 		divide_variable = { which = go_drip_est value = event_target:gsm_t_tc.gsm_price }
-		divide_variable = { which = go_drip_est value = 1.01 }
+		divide_variable = { which = go_drip_est value = go_drip_fm }
 		if = {
 			limit = { check_variable = { which = go_drip_est value >= 1 } }
 			# GSM sizes a buy as a fraction of all shares (gsm_t_lotf)
@@ -491,7 +532,34 @@ country_event = {
 	is_triggered_only = yes
 
 	immediate = {
+		set_variable = { which = gsm_t_oq value = 0 }   # our lot, not a leftover order-ticket quantity
 		gsm_trade_quote_sell = yes
+		# Since 2026-10-11 GSM's quote is net of a securities tax on a foreign seller's gain
+		# (gsm_t_trade_tax). A sale is worth it only while the expected loss of holding exceeds the
+		# fee AND that tax: with taxr = tax / proceeds before tax, sell -(hf + taxr) / k of the company,
+		# or nothing. Distressed holdings are still sold whole.
+		if = {
+			limit = {
+				check_variable = { which = gsm_t_trade_tax value > 0 }
+				event_target:gsm_t_tc = { NOT = { has_country_flag = gsm_distress } }
+			}
+			set_variable = { which = go_dk_gross value = gsm_t_trade_cost }
+			change_variable = { which = go_dk_gross value = gsm_t_trade_tax }
+			set_variable = { which = go_dk_taxr value = gsm_t_trade_tax }
+			divide_variable = { which = go_dk_taxr value = go_dk_gross }
+			set_variable = { which = go_dk_net value = event_target:gsm_t_tc.go_dk_hf }
+			change_variable = { which = go_dk_net value = go_dk_taxr }
+			if = {
+				limit = { check_variable = { which = go_dk_net value < 0 } }
+				set_variable = { which = gsm_t_lotf value = go_dk_net }
+				multiply_variable = { which = gsm_t_lotf value = -1 }
+				divide_variable = { which = gsm_t_lotf value = @gsm_impact_k }
+				gsm_trade_quote_sell = yes
+			}
+			else = {
+				set_variable = { which = gsm_t_trade_q value = 0 }
+			}
+		}
 		if = {
 			limit = { check_variable = { which = gsm_t_trade_q value >= 1 } }
 			gsm_trade_sell = yes

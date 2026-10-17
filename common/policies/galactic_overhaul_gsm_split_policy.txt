@@ -1,0 +1,78 @@
+# Galactic Overhaul - Galactic Stock Market compatibility: "Group Dividend Split" policy.
+# How much of each quarter's dividend income the Into Holding Group setting actually puts into the
+# group (galactic_overhaul_gsm.5). The rest simply stays where GSM already paid it - the trade
+# stockpile - so "half into the group, half as trade" needs no extra code on the trade side.
+#
+# A SEPARATE policy rather than more options on go_dividend_reinvestment, for three reasons:
+#   - go_drip_group keeps its exact current meaning, so the gsm.1 trigger and dispatch, the
+#     go_drip_is_off trigger, and the generated regulation card all keep working untouched.
+#   - existing saves keep behaving identically: no flag set means all of it, which is what
+#     go_drip_group did before this policy existed.
+#   - it mirrors how the mod already splits concerns - go_group_management is likewise a separate
+#     policy for how the group is run rather than a fifth option on the dividend policy.
+#
+# Only appears once the empire has formed a group AND has Into Holding Group selected; with any
+# other dividend setting it is inert and hidden, because nothing reads these flags.
+#
+# The share can be changed at any time: everything into the group, or part of it kept as trade.
+# Stellaris policies are discrete options, not sliders, so these are fixed steps rather than a
+# percentage field.
+go_group_dividend_split = {
+	# Same category pair as the other Galactic Overhaul toggles so it sits beside the dividend
+	# policy it modifies. Cosmetic; save-safe.
+	category = { economy galactic_overhaul }
+	potential = {
+		is_country_type = default
+		has_global_flag = gsm_initialized
+		has_country_flag = gsm_has_group
+		has_policy_flag = go_drip_group
+	}
+
+	allow = {
+		always = yes
+	}
+
+	# All of it. Deliberately carries NO policy flag: galactic_overhaul_gsm.5 treats "no split flag
+	# set" as 100%, which is both the default for a new empire and the behaviour every existing
+	# save already has.
+	option = {
+		name = "go_split_100"
+		icon = "GFX_diplomatic_stance_supremacy"
+		ai_weight = {
+			weight = 100
+		}
+	}
+
+	option = {
+		name = "go_split_75"
+		icon = "GFX_diplomatic_stance_mercantile"
+		policy_flags = {
+			go_split_75
+		}
+		ai_weight = {
+			weight = 0
+		}
+	}
+
+	option = {
+		name = "go_split_50"
+		icon = "GFX_diplomatic_stance_cooperative"
+		policy_flags = {
+			go_split_50
+		}
+		ai_weight = {
+			weight = 0
+		}
+	}
+
+	option = {
+		name = "go_split_25"
+		icon = "GFX_diplomatic_stance_expansionist"
+		policy_flags = {
+			go_split_25
+		}
+		ai_weight = {
+			weight = 0
+		}
+	}
+}

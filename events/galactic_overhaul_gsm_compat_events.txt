@@ -9,7 +9,8 @@ namespace = galactic_overhaul_gsm
 #   go_drip_on     reinvest what each company paid in that same company   (flag go_drip_active)
 #   go_drip_index  reinvest all of it towards a market-cap-weighted portfolio (flag go_drip_index)
 #   go_drip_desk   quarterly value trading against fundamental value     (flag go_drip_desk)
-#   go_drip_group  all of it into the empire's holding group     (flag go_drip_group)
+#   go_drip_group  into the empire's holding group, all or part   (flag go_drip_group;
+#                  the share is policy go_group_dividend_split)
 # Running the group itself is separate: galactic_overhaul_gsm.4, policy go_group_management.
 # Purchases go through GSM's own quote/buy API - the same path its AI uses
 # (gsm_ai_buy_within_budget) - so the fee, price impact, foreign-ownership limits, contact rules,
@@ -790,10 +791,12 @@ country_event = {
 }
 
 # ============================================================================
-# galactic_overhaul_gsm.5 - Dividend Reinvestment option go_drip_group: all dividend income, net of
+# galactic_overhaul_gsm.5 - Dividend Reinvestment option go_drip_group: dividend income, net of
 # GSM's securities tax, into the empire's holding group as new group shares (GSM's injection,
 # gsm_fn.29). Fired from .1 (holder scope; group live). Only while the empire controls the group: GSM's
 # injection requires holding over half. What the group then does with the cash is .4's job.
+# How MUCH goes in is policy go_group_dividend_split (all / three quarters / half / a quarter,
+# added 2026-10-13); the rest stays in the trade stockpile where GSM paid it.
 # ============================================================================
 country_event = {
 	id = galactic_overhaul_gsm.5
@@ -834,6 +837,30 @@ country_event = {
 					}
 				}
 			}
+			# Group Dividend Split (policy go_group_dividend_split). Applied here, BEFORE the
+			# stockpile cap below, because the setting is a share of the DIVIDEND, not a share of
+			# whatever happens to be liquid this quarter - capping first and then taking a
+			# fraction would quietly shrink the injection twice in a tight quarter.
+			# No flag set means all of it: that is the default option (go_split_100, which carries
+			# no flag on purpose) and it is also what every save made before this policy existed
+			# already does.
+			# The remainder needs no code: GSM already paid the dividends into the trade stockpile,
+			# so whatever is not injected simply stays there as trade.
+			# kept so the debug line below can show gross vs injected - the whole point of a
+			# percentage setting is being able to see it took effect
+			set_variable = { which = go_gt_gross value = go_gt_div }
+			if = {
+				limit = { has_policy_flag = go_split_75 }
+				multiply_variable = { which = go_gt_div value = 0.75 }
+			}
+			else_if = {
+				limit = { has_policy_flag = go_split_50 }
+				multiply_variable = { which = go_gt_div value = 0.5 }
+			}
+			else_if = {
+				limit = { has_policy_flag = go_split_25 }
+				multiply_variable = { which = go_gt_div value = 0.25 }
+			}
 			# never more than is in the stockpile (GSM refuses the whole injection otherwise)
 			export_resource_stockpile_to_variable = { resource = trade variable = go_gt_stock }
 			if = {
@@ -851,6 +878,10 @@ country_event = {
 					limit = { event_target:go_grp = { check_variable = { which = gsm_t_inj_ok value = 1 } } }
 					change_variable = { which = go_drip_spent_q value = event_target:go_grp.gsm_t_proceeds }
 				}
+			}
+			if = {
+				limit = { go_debug_on = yes }
+				log = "GALACTIC_OVERHAUL_GSM: [This.GetName] group split - dividends [This.go_gt_gross] gross, [This.go_gt_div] into the group, remainder kept as trade"
 			}
 
 		}

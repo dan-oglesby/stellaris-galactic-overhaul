@@ -1,0 +1,20 @@
+# Galactic Overhaul - hooks for the starting defaults (galactic_overhaul_defaults.1 / .2).
+# on_actions merge additively across files, so this sits beside the civic and smartbuild
+# game-start hooks rather than editing either of them.
+#
+# .1 fires once at game start (and once more if the mod is added to a save in progress - it
+# carries its own one-shot flag, so a reload cannot re-stomp a hand-changed policy).
+# .2 rides the monthly pulse only until both deferred defaults have landed; its trigger exits
+# cheaply once both country flags are set.
+
+on_game_start_country = {
+	events = {
+		galactic_overhaul_defaults.1
+	}
+}
+
+on_monthly_pulse_country = {
+	events = {
+		galactic_overhaul_defaults.2
+	}
+}

@@ -1,0 +1,152 @@
+namespace = galactic_overhaul_defaults
+
+# ============================================================================
+# Galactic Overhaul - starting defaults.
+#
+# The automations start switched on, dividends go into the holding group, and the trading desk starts
+# at its most active setting.
+#
+# WHY THIS IS AN EVENT AND NOT ai_weight
+# ai_weight only steers what the AI picks; it does not set the human player's starting option.
+# The player's policies have to be set with set_policy, which needs a trigger to fire from.
+#
+# WHY SOME DEFAULTS ARE DEFERRED
+# Three policies CANNOT be set at game start, because their own potential blocks forbid it:
+#   galactic_overhaul_banking   needs global flag galactic_overhaul_chartered (a Galactic
+#                               Community vote, usually hours in)
+#   go_dividend_reinvestment    needs global flag gsm_initialized, which GSM sets lazily from
+#                               gsm_ensure_exchange, not at game start
+#   ...and its go_drip_group option additionally needs country flag gsm_has_group, which only
+#                               exists once the empire has actually formed a holding group
+# So those are applied by .2 on the monthly pulse, the first month each becomes legal.
+#
+# EVERY DEFAULT IS ONE-SHOT, and this is the important part. A "default" re-applied every month
+# is not a default, it is enforcement - it would silently undo a policy changed by hand.
+# Each one sets a country flag and never fires again. The game-start block carries a flag too,
+# so adding this mod to a save in progress applies the defaults once rather than on every load.
+#
+# Player only (is_ai = no). AI empires keep their own ai_weight behaviour untouched.
+#
+# set_policy's cooldown parameter is `yes` because that is the only form used anywhere in
+# vanilla or in GSM - `cooldown = no` appears in neither, so it is not invented here.
+#
+# Debug tag: GALACTIC_OVERHAUL_DEFAULTS.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# galactic_overhaul_defaults.1 - everything settable at game start.
+# ----------------------------------------------------------------------------
+country_event = {
+	id = galactic_overhaul_defaults.1
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		is_ai = no
+		is_country_type = default
+		NOT = { has_country_flag = go_defaults_applied }
+	}
+
+	immediate = {
+		set_country_flag = go_defaults_applied
+
+		# --- plain on/off automations ------------------------------------
+		set_policy = { policy = auto_colonization option = go_col_on cooldown = yes }
+		set_policy = { policy = science_automation option = go_sci_on cooldown = yes }
+		set_policy = { policy = smart_build option = go_sb_on cooldown = yes }
+
+		# --- the trading desk, maximalist --------------------------------
+		# ta_opportunistic, not ta_on: ta_on is only the self-levelling reserve band, while
+		# Opportunistic adds active buy-low / sell-high trading against each commodity's recent
+		# average for a monthly management fee.
+		set_policy = { policy = treasury_automation option = ta_opportunistic cooldown = yes }
+
+		# --- taxation ------------------------------------------------------
+		# Gated on is_gestalt = no by the policy itself. Balanced Levy is the middle automated
+		# stance; go_tax_off is the "no automation" option, so Balanced is what "on" means here.
+		if = {
+			limit = { is_gestalt = no }
+			set_policy = { policy = taxation_doctrine option = go_tax_balanced cooldown = yes }
+		}
+
+		# --- branch offices ------------------------------------------------
+		# Needs the MegaCorp DLC and corporate authority, exactly as the policy's own potential
+		# requires. go_bo_on is the plain "open offices and build holdings" option; the two
+		# criminal-syndicate options are deliberately NOT defaults - they restrict where offices
+		# spread, which is a play choice rather than an automation level.
+		if = {
+			limit = {
+				has_megacorp = yes
+				is_megacorp = yes
+			}
+			set_policy = { policy = branch_office_automation option = go_bo_on cooldown = yes }
+		}
+
+		if = {
+			limit = { go_debug_on = yes }
+			log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] start defaults applied (colonisation, science, smart build, treasury=opportunistic; tax and branch offices where legal)"
+		}
+	}
+}
+
+# ----------------------------------------------------------------------------
+# galactic_overhaul_defaults.2 - the deferred defaults, monthly until each lands.
+#
+# Kept separate per policy rather than behind one flag: the banking charter and the first holding
+# group arrive at completely different times, and one shared flag would mean whichever came first
+# cancelled the other.
+# ----------------------------------------------------------------------------
+country_event = {
+	id = galactic_overhaul_defaults.2
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		is_ai = no
+		is_country_type = default
+		# cheap exit once both have been handled
+		OR = {
+			NOT = { has_country_flag = go_default_bank_done }
+			NOT = { has_country_flag = go_default_drip_done }
+		}
+	}
+
+	immediate = {
+		# --- Treasury Reserve, once the bank is chartered --------------------
+		# go_standard is the middle tier: 0.6%/month with a stated monthly chance of loss.
+		# go_aggressive pays 1.2% but risks more; a default should not opt the player into the higher
+		# loss chance unasked, so "on" means Standard here. Change to go_aggressive
+		# if that is wanted.
+		if = {
+			limit = {
+				NOT = { has_country_flag = go_default_bank_done }
+				has_global_flag = galactic_overhaul_chartered
+			}
+			set_country_flag = go_default_bank_done
+			set_policy = { policy = galactic_overhaul_banking option = go_standard cooldown = yes }
+			if = {
+				limit = { go_debug_on = yes }
+				log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] banking defaulted to Standard on charter"
+			}
+		}
+
+		# --- Dividends into the holding group, once one exists ---------------
+		# Both gates matter: the POLICY needs gsm_initialized, and the go_drip_group OPTION needs
+		# gsm_has_group. Setting it before a group exists would be rejected, so this waits.
+		# Group Dividend Split is left alone - its default option carries no flag and already
+		# means all of it.
+		if = {
+			limit = {
+				NOT = { has_country_flag = go_default_drip_done }
+				has_global_flag = gsm_initialized
+				has_country_flag = gsm_has_group
+			}
+			set_country_flag = go_default_drip_done
+			set_policy = { policy = go_dividend_reinvestment option = go_drip_group cooldown = yes }
+			if = {
+				limit = { go_debug_on = yes }
+				log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] dividends defaulted to Into Holding Group on first group"
+			}
+		}
+	}
+}

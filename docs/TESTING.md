@@ -20,6 +20,12 @@ these cost nothing.
 | Fire the trade desk immediately | `event galactic_overhaul.2` |
 | Fire the bank auto-sweep immediately | `event galactic_overhaul.4` |
 | Fire the branch-office sweep | `event go_branch.1` |
+| **Re-apply the start defaults** (clears the one-shot flag first) | `effect remove_country_flag = go_defaults_applied` then `event galactic_overhaul_defaults.1` |
+| Force the deferred defaults to re-check | `effect remove_country_flag = go_default_bank_done` / `go_default_drip_done`, then `event galactic_overhaul_defaults.2` |
+| Confirm defaults fired | grep `GALACTIC_OVERHAUL_DEFAULTS` in `game.log` |
+| **Set the group dividend split to half** | `effect set_policy = { policy = go_group_dividend_split option = go_split_50 }` |
+| Fire the group dividend injection immediately | `event galactic_overhaul_gsm.5` |
+| Check the split took effect | grep `group split` in `game.log` — prints gross vs injected |
 | Open the Reserve panel | `event go_bank.1` |
 | Turn the mod's debug logging off | enact the **Toggle Galactic Overhaul Debug Log** decision on your capital |
 

@@ -1,5 +1,5 @@
-﻿name="Galactic Overhaul"
-version="0.38.0"
+name="Galactic Overhaul"
+version="0.40.0"
 tags={
 	"Economy"
 	"Gameplay"

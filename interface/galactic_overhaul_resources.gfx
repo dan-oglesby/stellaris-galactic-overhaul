@@ -3,10 +3,10 @@
 spriteTypes = {
 	spriteType = {
 		name = "GFX_resource_go_banked_credits"
-		textureFile = "gfx/interface/icons/resources/trade.dds"
+		textureFile = "gfx/interface/icons/resources/go_banked_credits.dds"
 	}
 	spriteType = {
 		name = "GFX_resource_go_banked_credits_grey"
-		textureFile = "gfx/interface/icons/resources/trade_grey.dds"
+		textureFile = "gfx/interface/icons/resources/go_banked_credits_grey.dds"
 	}
 }

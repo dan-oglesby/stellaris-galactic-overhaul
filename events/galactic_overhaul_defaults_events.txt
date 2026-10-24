@@ -86,6 +86,12 @@ country_event = {
 			limit = { go_debug_on = yes }
 			log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] start defaults applied (colonisation, science, smart build, treasury=opportunistic; tax and branch offices where legal)"
 		}
+		# Tell the player: the mod just changed one of their settings (GO_MESSAGE_AUTOMATION).
+		create_message = {
+			type = GO_MESSAGE_AUTOMATION
+			localization = GO_MSG_DEFAULTS_APPLIED
+			days = 30
+		}
 	}
 }
 
@@ -128,6 +134,12 @@ country_event = {
 				limit = { go_debug_on = yes }
 				log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] banking defaulted to Standard on charter"
 			}
+			# Tell the player: the mod just changed one of their settings (GO_MESSAGE_AUTOMATION).
+			create_message = {
+				type = GO_MESSAGE_AUTOMATION
+				localization = GO_MSG_DEFAULT_BANK
+				days = 30
+			}
 		}
 
 		# --- Dividends into the holding group, once one exists ---------------
@@ -146,6 +158,12 @@ country_event = {
 			if = {
 				limit = { go_debug_on = yes }
 				log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] dividends defaulted to Into Holding Group on first group"
+			}
+			# Tell the player: the mod just changed one of their settings (GO_MESSAGE_AUTOMATION).
+			create_message = {
+				type = GO_MESSAGE_AUTOMATION
+				localization = GO_MSG_DEFAULT_DRIP
+				days = 30
 			}
 		}
 	}

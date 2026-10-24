@@ -50,6 +50,8 @@ Most changes are **save-safe** — update the mod, reload the save, carry on.
 - New scripted_effects, scripted_triggers or script_values
 - Reordering entries in an `on_action`
 - Adding a new event to an existing `on_action`
+- New `message_type`s and `create_message` calls (notifications)
+- New planet-automation rules and categories (`colony_automation_exceptions` / `_categories`) — the checkbox should appear on existing colonies too (unconfirmed); Ctrl-click sets it on all of them
 
 ### Needs a new game
 - **Removing or renaming a policy**, or any of its **options** — the save stores the

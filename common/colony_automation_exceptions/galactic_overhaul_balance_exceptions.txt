@@ -1,0 +1,149 @@
+# ============================================================================
+# Galactic Overhaul - Balance Empire Needs (planet automation).
+#
+# Lets planet automation answer empire-wide shortages, not just the planet's own.
+#
+# HOW THIS WORKS
+# Planet automation cannot be switched on or steered from events - should_colony_automate is a
+# game rule, and no effect changes what an automated planet builds. But the automation's own
+# rules ARE script: common/colony_automation (per designation) and
+# common/colony_automation_exceptions (cross-cutting). Vanilla already ships exactly the
+# behaviour wanted here, for three resources only: automate_crystal/mote/gas_deficit_management
+# in 00_crisis_exceptions.txt use `empire_wide_emergency = yes` and fire on any automated planet
+# while the EMPIRE's monthly income of that resource is negative. Nothing does the same for the
+# resources an empire actually runs out of - food, energy, minerals, alloys, consumer goods.
+# This file adds those, in vanilla's own pattern, under one new checkbox
+# (planet_automation_go_empire_balance) so it can be turned off per planet.
+#
+# WHAT EACH RULE BUILDS
+#   food / energy / minerals  the matching resource district (rural, habitat, where it exists).
+#                             Only when the planet has a free slot for it AND an unemployed pop
+#                             to work it - a district nobody works costs upkeep and fixes nothing.
+#   alloys / consumer goods   a Foundry / Factory building, only on a planet that already has a
+#                             foundry / factory zone. In 4.x alloys and consumer goods come from
+#                             city-district ZONES, and which zone a new city district gets is the
+#                             designation's decision - so this fills slots in zones that already
+#                             exist rather than building city districts that might become
+#                             research zones.
+#
+# WHAT IT DELIBERATELY DOES NOT DO
+#   * Specialist worlds are left alone, exactly as vanilla's rare-resource rules leave them:
+#     research, unity and fortress designations never get a generator district because energy
+#     dipped. Their designations exist to stop that.
+#   * Nothing here bypasses vanilla's "Prevent Deficit Construction" checkbox - that check runs
+#     on every construction, so a foundry is still not built if its mineral upkeep would push
+#     minerals negative in turn.
+#   * Job priorities are not touched. Vanilla's crime rule shows job_changes exists, but whether
+#     it is honoured under empire_wide_emergency is unproven, and silently reshuffling workers
+#     empire-wide is a bigger intervention than building in empty slots.
+#
+# The trigger is the same as vanilla's: monthly income below zero. It switches itself off the
+# month the deficit closes, so there is no state to clean up and nothing to keep in sync.
+#
+# UNTESTED IN PLAY. prio_districts inside an empire_wide_emergency rule is not used by vanilla
+# (its deficit rules only use `buildings`); prio_districts IS used by the vanilla housing
+# exception under plain `emergency = yes`, and both are read by the same exception parser.
+# Check error.log for this file's keys after first load.
+# ============================================================================
+
+automate_go_food_balance = {
+	available = {
+		exists = owner
+		owner = { has_monthly_income = { resource = food value < 0 } }
+		has_research_designation = no
+		has_unity_designation = no
+		has_fortress_designation = no
+		num_unemployed > 0
+		num_free_districts = { type = district_farming value > 0 }
+	}
+
+	empire_wide_emergency = yes
+	category = "planet_automation_go_empire_balance"
+
+	prio_districts = {
+		district_farming
+	}
+}
+
+automate_go_energy_balance = {
+	available = {
+		exists = owner
+		owner = { has_monthly_income = { resource = energy value < 0 } }
+		has_research_designation = no
+		has_unity_designation = no
+		has_fortress_designation = no
+		num_unemployed > 0
+		OR = {
+			num_free_districts = { type = district_generator value > 0 }
+			num_free_districts = { type = district_hab_energy value > 0 }
+		}
+	}
+
+	empire_wide_emergency = yes
+	category = "planet_automation_go_empire_balance"
+
+	prio_districts = {
+		district_generator
+		district_hab_energy
+	}
+}
+
+automate_go_minerals_balance = {
+	available = {
+		exists = owner
+		owner = { has_monthly_income = { resource = minerals value < 0 } }
+		has_research_designation = no
+		has_unity_designation = no
+		has_fortress_designation = no
+		num_unemployed > 0
+		OR = {
+			num_free_districts = { type = district_mining value > 0 }
+			num_free_districts = { type = district_hab_mining value > 0 }
+		}
+	}
+
+	empire_wide_emergency = yes
+	category = "planet_automation_go_empire_balance"
+
+	prio_districts = {
+		district_mining
+		district_hab_mining
+	}
+}
+
+automate_go_alloys_balance = {
+	available = {
+		exists = owner
+		owner = { has_monthly_income = { resource = alloys value < 0 } }
+		free_building_slots > 0
+		has_any_foundry_zone = yes
+	}
+
+	empire_wide_emergency = yes
+	category = "planet_automation_go_empire_balance"
+
+	buildings = {
+		foundry = {
+			building = building_foundry_1
+		}
+	}
+}
+
+# has_any_factory_zone already requires country_uses_consumer_goods, so gestalts never match.
+automate_go_consumer_goods_balance = {
+	available = {
+		exists = owner
+		owner = { has_monthly_income = { resource = consumer_goods value < 0 } }
+		free_building_slots > 0
+		has_any_factory_zone = yes
+	}
+
+	empire_wide_emergency = yes
+	category = "planet_automation_go_empire_balance"
+
+	buildings = {
+		factory = {
+			building = building_factory_1
+		}
+	}
+}

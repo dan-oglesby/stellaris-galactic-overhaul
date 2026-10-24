@@ -1,0 +1,13 @@
+﻿l_english:
+ # ---- Notifications (common/message_types/galactic_overhaul_message_types.txt) ----
+ GO_MESSAGE_AUTOMATION_TITLE:0 "Galactic Overhaul: Setting Changed"
+ GO_MESSAGE_ACTIVITY_TITLE:0 "Galactic Overhaul: Automation Activity"
+
+ GO_MSG_DEFAULTS_APPLIED:0 "Galactic Overhaul has switched on its automations for this game: §HColonisation§!, §HScience§!, §HSmart Build§! and the §HTreasury Desk§! (Opportunistic). §HTaxation§! and §HBranch Offices§! were set where your government allows them.\n\nEach can be changed under §HPolicies§!. This happens once per game."
+ GO_MSG_DEFAULT_BANK:0 "The Galactic Bank is chartered. Your §HTreasury Reserve§! has been set to §HStandard§!.\n\nYou can change it under §HPolicies§!. This happens once per game."
+ GO_MSG_DEFAULT_DRIP:0 "Your first holding group has formed. Your §HDividends§! now go §HInto Holding Group§!.\n\nYou can change this under §HPolicies§!. This happens once per game."
+ GO_MSG_BRANCH_OPENED:0 "Branch Office Automation opened a branch office on §H$PLANET$§!."
+
+ # ---- Planet automation category (common/colony_automation_categories/galactic_overhaul_categories.txt) ----
+ planet_automation_go_empire_balance:0 "£economy£ Balance Empire Needs"
+ planet_automation_go_empire_balance_desc:0 "While your empire is running a monthly deficit of §HFood§!, §HEnergy§!, §HMinerals§!, §HAlloys§! or §HConsumer Goods§!, this planet helps close it: it builds the matching resource district when it has a free slot and an unemployed pop to work it, or a Foundry or Factory in a foundry or factory zone it already has.\n\nResearch, Unity and Fortress worlds never build resource districts for this. Stops by itself the month the deficit closes. Added by Galactic Overhaul."

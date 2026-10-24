@@ -22,7 +22,7 @@ or manipulates other empires' decisions in our favour is out of scope.
 |---|---|---|
 | **`country_container` + `economic_categories`** | Makes bank interest, tax and trade-desk income appear as **named lines in the topbar tooltip** instead of unexplained deltas. Directly addresses the recurring "I can't see what this is doing" problem. Vanilla's own file exists precisely to solve this. | Small |
 | **Situations as a native dashboard** | Could replace much of the hand-built `custom_gui` panel with data files that survive Paradox UI patches: staged progress bar, player-selectable Approaches (a built-in settings UI), scriptable alerts, `permanent = yes`. | Medium |
-| **`deficit_situation`** | Confirmed in `common/strategic_resources`. The engine starts a situation **the instant** a country enters deficit — an event-driven replacement for polling 8 resources every month for every empire. Biggest performance win available. | Medium |
+| **`deficit_situation`** | Confirmed in `common/strategic_resources`. The engine starts a situation **the instant** a country enters deficit — an event-driven replacement for polling 8 resources every month for every empire. Biggest performance win available. *Planet-side deficit response now exists without it (v0.41.0, Balance Empire Needs, which uses vanilla's `empire_wide_emergency` automation rules); this item is now purely the performance refactor.* | Medium |
 
 ## Bigger ideas — real value, real cost
 
@@ -47,7 +47,7 @@ or manipulates other empires' decisions in our favour is out of scope.
 
 ## Ruled out — do not revisit
 
-- **Auto-sending any diplomatic proposal** (embassies, the 5 mutual-consent pacts). No effect proposes or initiates a diplomatic offer or trade deal; the only proposal effects in the API are `propose_resolution` / `pass_resolution` for the Galactic Community. Firm engine wall.
+- **Auto-sending any diplomatic proposal** (embassies, the 5 mutual-consent pacts). No effect proposes or initiates a diplomatic offer or trade deal; the only proposal effects in the API are `propose_resolution` / `pass_resolution` for the Galactic Community. Firm engine wall. **Re-verified against 4.5.2's own script_docs (all 1,080 effects), 2026-10-18:** still none. The nearby 4.5 additions don't change it — `force_show_diplomacy` only opens the screen, `set_agreement_terms` edits existing subject agreements, `set_diplomacy_action_setting` is a federation law, `make_special_trade` is an enclave trade.
 - **Pumping `add_trust` / `add_opinion_modifier` so the AI can't refuse**, and overriding `action_embassy`'s `auto_accepted`. Both would buy outcomes rather than automate actions — rejected on design grounds.
 - **Driving the built-in monthly-trade tool.** Zero effects for `monthly_trade` / `market_order` / `buy_resource` / `sell_resource`; the only three market effects are `set_market_leader`, `enable_on_market`, `enable_galactic_market`. `monthly_trades` is a data category plus UI, not an action.
 - **Envoy assignment**, **sector focus** (vanilla focus bodies are empty in 4.4).

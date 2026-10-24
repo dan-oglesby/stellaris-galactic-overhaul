@@ -1,0 +1,42 @@
+# ============================================================================
+# Galactic Overhaul - notification types (UX-AUDIT plan D).
+#
+# Two types, so the noisy one can be silenced without losing the important one. Both appear in
+# the game's own Settings > Messages list under Economy, where each can be set to notification,
+# toast, popup or off like any vanilla message.
+#
+#   GO_MESSAGE_AUTOMATION  the mod changed one of YOUR settings (a starting default, a deferred
+#                          default landing). Rare - a handful per game - and the kind of thing you
+#                          would want to know happened, so it toasts by default.
+#   GO_MESSAGE_ACTIVITY    routine work the automations did (a branch office opened). Can be
+#                          frequent, so notification-list only: no toast.
+#
+# WHY THE MESSAGES CARRY NO NUMBERS
+# Whether create_message localisation can interpolate a script variable is unverified, and GSM -
+# the closest working reference - never does it. Amounts belong in the topbar tooltip
+# (economic_categories, BACKLOG). Messages say WHAT changed; the tooltip says HOW MUCH.
+#
+# Field defaults per vanilla 00_message_types.txt header: default_notification = yes,
+# default_toast = no.
+# ============================================================================
+
+message_type = {
+	key = GO_MESSAGE_AUTOMATION
+	icon = "GFX_message_event_generic"
+	icon_frame = 1
+	name = "GO_MESSAGE_AUTOMATION_TITLE"
+	sound = "notification"
+	ping = "ping_notification_green"
+	category = economy
+	default_toast = yes
+}
+
+message_type = {
+	key = GO_MESSAGE_ACTIVITY
+	icon = "GFX_message_event_generic"
+	icon_frame = 1
+	name = "GO_MESSAGE_ACTIVITY_TITLE"
+	sound = "notification"
+	ping = "ping_notification_green"
+	category = economy
+}

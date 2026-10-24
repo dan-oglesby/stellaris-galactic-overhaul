@@ -15,3 +15,6 @@ desktop.ini
 
 # Generated from the installed Galactic Stock Market (third-party markup; never committed)
 interface/zz_go_gsm_regulation.gui
+
+# Generated from the installed Real Space - Solar Storm (third-party script; never committed)
+events/solarstorm_fleet_events.txt

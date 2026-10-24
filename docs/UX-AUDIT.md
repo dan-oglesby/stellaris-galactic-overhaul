@@ -21,6 +21,8 @@ For resources the engine loads the **file** `gfx/interface/icons/resources/<key>
 reads. Vanilla ships all three for every resource, plus an icon per resource modifier.
 Even if the reuse had worked, Banked Credits would look identical to Trade.
 
+**Fixed in v0.41.0** with a recolour, not original art: `tools/gen_banked_icons.py` derives all 12 files (3 resource + 9 modifier) from vanilla's Trade icons, moving only Trade's own hue band (194°) to magenta (308°, the largest hue gap among vanilla resources; gold was rejected because energy sits at 43°). Red/green semantic markers and greys are left as vanilla drew them. The `.gfx` sprite now points at the new files too. Plan item A (a proper glyph) is still open.
+
 ### 2. Banked Credits is always visible
 Vanilla resources gate the top bar with `visibility_prerequisite` (e.g. `sr_zro`: `{ always = yes }` with
 a tech prerequisite). Ours has none, so it can appear before the bank is chartered.
@@ -45,6 +47,8 @@ Vanilla has 418 notification types, and players can toggle each one in the game'
 (`message_setting_key`). GO's desks, branch offices, colony and science automation, and bank interest
 report only to `game.log`. Galactic Stock Market shows the pattern: one `message_type` (`category = economy`,
 `default_toast = yes`) plus `create_message` calls.
+
+**Started in v0.41.0** (plan D): two types rather than one, so the noisy one can be silenced on its own — `GO_MESSAGE_AUTOMATION` (toast; the mod changed a player setting) and `GO_MESSAGE_ACTIVITY` (no toast; routine work). Wired so far: the starting defaults, the two deferred defaults, branch office opened. Not yet: desk trades, bank interest, stock desk, colony and science automation. Messages carry no numbers — numeric interpolation in message text is unverified, and amounts belong in the topbar (`economic_categories`).
 
 ### 5. No glossary or Databank presence
 Vanilla links terms in tooltips (`['concept_…']`, in **2,441** vanilla strings). Concepts in

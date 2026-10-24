@@ -73,6 +73,19 @@ country_event = {
 						limit = { root = { go_debug_on = yes } }
 						log = "GALACTIC_OVERHAUL_BRANCH: [Root.GetName] opened office on [This.GetName]"
 					}
+					# Routine activity (GO_MESSAGE_ACTIVITY: notification list, no toast). This scope is the
+					# HOST planet, owned by another empire - a message created here would go to them, so it
+					# is created in root (us) with the planet passed in as an event target.
+					save_event_target_as = go_bo_new_office
+					root = {
+						create_message = {
+							type = GO_MESSAGE_ACTIVITY
+							localization = GO_MSG_BRANCH_OPENED
+							days = 30
+							target = event_target:go_bo_new_office
+							variable = { type = name localization = PLANET scope = event_target:go_bo_new_office }
+						}
+					}
 				}
 				else_if = {
 					# ---- BUILD a holding on root's existing office ----

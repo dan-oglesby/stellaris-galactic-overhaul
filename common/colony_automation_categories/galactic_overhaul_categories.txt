@@ -1,0 +1,13 @@
+# ============================================================================
+# Galactic Overhaul - planet automation category: Balance Empire Needs.
+#
+# A checkbox in the planet's automation panel, alongside vanilla's Housing, Amenities, Rare
+# Resources and so on. Shift-click sets it as the default for new colonies; Ctrl-click applies it
+# to every colony - both are vanilla's own controls (main_3_l_english planet_automation_shift_click
+# / _ctrl_click), not anything this mod adds.
+#
+# The rules it switches on live in
+# common/colony_automation_exceptions/galactic_overhaul_balance_exceptions.txt.
+# ============================================================================
+
+planet_automation_go_empire_balance = {}

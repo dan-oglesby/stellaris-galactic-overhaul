@@ -16,7 +16,7 @@ GSM's markup is theirs and stays out of this public repo.
 
 The card's buttons call Galactic Overhaul's own button effects
 (common/button_effects/galactic_overhaul_gsm_reg_button_effects.txt), not GSM's event options, so
-GSM's event gsm_ui.5 is untouched.
+GSM's event gsm_ui.8 is untouched.
 """
 import argparse
 import hashlib
@@ -27,18 +27,19 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 GSM = Path(r"C:\Program Files (x86)\Steam\steamapps\workshop\content\281990\3813910097")
 OUT = REPO / "interface" / "zz_go_gsm_regulation.gui"
-WINDOW = "gsm_win_regulation"
+WINDOW = "gsm_win_regulation_2"
 
-# Designed against GSM's 2026-10-11 layout (its descriptor still says 1.0.0, so the window's sha in the
-# generated header is what identifies a GSM build): page 1 has four cards on top and two on the bottom
-# row at y = 483, 245 x 315, columns 257 apart; the third bottom-row column (x = 532) is empty. GSM's own
-# option buttons are 213 x 34, from 133 px below a card's top, 39 apart. (The earlier layout, 2026-10-10:
-# bottom row at y = 461, 245 x 337, buttons 213 x 38 from y = 599, 43 apart, card at x = 789.)
-CARD_X, CARD_Y, CARD_W, CARD_H = 532, 483, 245, 315
+# Designed against GSM's 2026-12-01 layout (its descriptor still says 1.0.0, so the window's sha in the
+# generated header is what identifies a GSM build). That update filled page 1 (eight cards) and moved four
+# policies to a second page, gsm_win_regulation_2: four cards on top at y = 156, 245 x 315, columns 257
+# apart, and an empty bottom row. The card takes that row's first column, where GSM's grid puts its next
+# card (x = 18, y = 483). GSM's own option buttons are 213 x 34, 39 apart. (Earlier: page 1 at x = 532,
+# 2026-10-11; page 1 at x = 789, 2026-10-10.)
+CARD_X, CARD_Y, CARD_W, CARD_H = 18, 483, 245, 315
 BTN_Y0, BTN_DY, BTN_H = 605, 38, 34   # five options: 4 px gaps (GSM: 5) to fit 315 px
-ANCHOR = ('buttonType = { name = "gsm_p26" quadTextureSprite = "GFX_gsm_panel" '
-          'position = { x = 275 y = 483 } size = { x = 245 y = 315 } alwaysTransparent = yes }')
-EVENT = "gsm_ui.5"   # the event that opens gsm_win_regulation; its option buttons are drawn in the window too
+ANCHOR = ('buttonType = { name = "gsm_p18" quadTextureSprite = "GFX_gsm_panel" '
+          'position = { x = 789 y = 156 } size = { x = 245 y = 315 } alwaysTransparent = yes }')
+EVENT = "gsm_ui.8"   # the event that opens gsm_win_regulation_2; its option buttons are drawn in the window too
 OPTIONS = ["off", "on", "index", "desk", "group"]   # "group" shows only once the empire has a holding group
 
 
@@ -60,10 +61,10 @@ def extract_window(text, name):
 
 def option_buttons(gui_text):
     """(name, x, y) of every option button GSM draws on the regulation page. Since 2026-10-11 GSM places its
-    policy buttons as event options (one custom_gui container per option of gsm_ui.5), not as window
+    policy buttons as event options (one custom_gui container per option of the page's event), not as window
     elements, so a free-slot check that only reads the window would miss them."""
     ev = (GSM / "events" / "gsm_gen_ui_events.txt").read_text(encoding="utf-8", errors="replace")
-    # the definition's own line, not one of the many `country_event = { id = gsm_ui.5 }` calls
+    # the definition's own line, not one of the many `country_event = { id = gsm_ui.8 }` calls
     m = re.search(r"^\s*id = %s\s*$" % re.escape(EVENT), ev, re.M)
     i = m.start() if m else -1
     if i < 0:
@@ -91,7 +92,7 @@ def check_layout(block, gui_text):
     """Refuse unless GSM's layout is the one the card was designed against."""
     problems = []
     if ANCHOR not in block:
-        problems.append("the second bottom-row card (gsm_p26) moved or changed size")
+        problems.append("the last top-row card (gsm_p18) moved or changed size")
     if "size = { width = 1440 height = 810 }" not in block:
         problems.append("the window is no longer 1440 x 810")
     for x, y in re.findall(r"position = \{ x = (-?\d+) y = (-?\d+) \}", block):

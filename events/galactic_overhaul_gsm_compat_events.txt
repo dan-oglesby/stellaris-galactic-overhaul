@@ -671,10 +671,8 @@ country_event = {
 				}
 				gsm_group_member_check = yes
 				if = {
-					limit = {
-						check_variable = { which = gsm_t_gmok value = 1 }
-						event_target:go_grp = { check_variable = { which = gsm_g_n value < @gsm_grp_max_members } }
-					}
+					# no size limit: GSM dropped its member cap (@gsm_grp_max_members) in its 2026-12-01 update
+					limit = { check_variable = { which = gsm_t_gmok value = 1 } }
 					save_event_target_as = gsm_t_gadd
 					event_target:go_drip_holder = {
 						country_event = { id = gsm_grp.2 }
@@ -739,7 +737,6 @@ country_event = {
 				limit = {
 					event_target:go_grp = {
 						check_variable = { which = gsm_cash value >= 3000 }
-						check_variable = { which = gsm_g_n value < @gsm_grp_max_members }
 						exists = event_target:gsm_ghome@this
 					}
 				}

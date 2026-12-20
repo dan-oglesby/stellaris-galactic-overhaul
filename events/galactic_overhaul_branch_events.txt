@@ -18,7 +18,7 @@ country_event = {
 	trigger = {
 		is_ai = no                          # player-only sweep (it's a QoL policy; also cheaper)
 		has_policy_flag = go_branch_active
-		has_megacorp = yes                  # MegaCorp DLC (host_has_dlc "Megacorp")
+		has_megacorp_dlc = yes              # MegaCorp DLC (host_has_dlc "Megacorp")
 		is_megacorp = yes                   # corporate authority (vanilla's own check)
 	}
 

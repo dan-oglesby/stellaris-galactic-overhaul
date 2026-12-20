@@ -145,7 +145,9 @@ def main(argv):
         return 0
 
     out = HEADER % (MARK, digest, MARK) + patch(src)
-    with open(OUTPUT, "w", encoding="utf-8-sig", newline="\n") as fh:
+    # No BOM: the event parser reads one as a stray token, loses the namespace line and rejects every event
+    # in the file ("Corrupt Event Table Entry", then "has an invalid ID" - error.log, 2026-12-19).
+    with open(OUTPUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(out)
     print("wrote %s (3 insertions; source sha256 %s...)" % (os.path.relpath(OUTPUT, REPO), digest[:12]))
     return 0

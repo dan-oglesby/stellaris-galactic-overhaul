@@ -76,7 +76,7 @@ country_event = {
 		# spread, which is a play choice rather than an automation level.
 		if = {
 			limit = {
-				has_megacorp = yes
+				has_megacorp_dlc = yes
 				is_megacorp = yes
 			}
 			set_policy = { policy = branch_office_automation option = go_bo_on cooldown = yes }

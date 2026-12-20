@@ -14,3 +14,5 @@
  go_bo_crime_holdings_desc:0 "Criminal Syndicate only. The division never opens new branch offices; it only builds holdings on the offices you already run. Expand by hand where you choose."
 
  go_branch_active_name:0 "Branch Office Automation"
+ go_bo_hostile_only_name:0 "$go_bo_crime_hostile$"
+ go_bo_no_new_name:0 "$go_bo_crime_holdings$"

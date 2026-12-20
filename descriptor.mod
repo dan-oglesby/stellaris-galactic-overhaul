@@ -1,7 +1,7 @@
 name="Galactic Overhaul"
-version="0.41.0"
+version="0.42.0"
 tags={
 	"Economy"
 	"Gameplay"
 }
-supported_version="4.5.*"
+supported_version="4.6.*"

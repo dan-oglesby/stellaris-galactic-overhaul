@@ -1,0 +1,480 @@
+# ============================================================================
+# What things cost - the game's own prices, for everything the automations build.
+# spawn_megastructure, create_starbase, create_*_station, establish_branch_office and add_holding charge
+# nothing, so Galactic Overhaul charges what the game would: the same resources, the same empire-type
+# rules (bioships, machines, lithoids, virtual, infernal...) and the empire's own discounts.
+#   go_price_<job> = yes      country scope: sets go_c_<job>_<resource>, after discounts
+#   go_can_pay = { JOB = }    trigger (galactic_overhaul_cost_triggers.txt)
+#   go_pay = { JOB = }        charges it
+# Base numbers come from vanilla's global @variables where it has them, else from
+# common/scripted_variables/galactic_overhaul_*; tools/check_costs.py compares those with the installed
+# game - run it after every patch. Discounts add up, then cap at -90% (MIN_ECONOMIC_MODIFIER_MULT),
+# as in common/economic_categories.
+# Not covered: discounts that hang on one shipyard, governor or constructor rather than the empire,
+# -x% inside an ideology's reach, and a Flash Forged (free) hyper relay, which is left for you to place.
+# ============================================================================
+
+go_price_begin = {
+	set_variable = { which = go_c_$JOB$_influence value = 0 }
+	set_variable = { which = go_c_$JOB$_alloys value = 0 }
+	set_variable = { which = go_c_$JOB$_food value = 0 }
+	set_variable = { which = go_c_$JOB$_minerals value = 0 }
+	set_variable = { which = go_c_$JOB$_energy value = 0 }
+	set_variable = { which = go_c_$JOB$_consumer_goods value = 0 }
+	set_variable = { which = go_c_$JOB$_rare_crystals value = 0 }
+	set_variable = { which = go_c_$JOB$_unity value = 0 }
+	set_variable = { which = go_c_$JOB$_ready value = 1 }
+}
+
+# an alloy price: bioship empires pay half of it in alloys and the rest in food
+go_price_alloys = {
+	if = {
+		limit = { country_uses_bio_ships = yes }
+		set_variable = { which = go_cx value = $BASE$ }
+		multiply_variable = { which = go_cx value = 0.5 }
+		change_variable = { which = go_c_$JOB$_alloys value = go_cx }
+		set_variable = { which = go_cx value = $BASE$ }
+		multiply_variable = { which = go_cx value = @halved_alloy_to_food_cost_ratio }
+		change_variable = { which = go_c_$JOB$_food value = go_cx }
+	}
+	else = { change_variable = { which = go_c_$JOB$_alloys value = $BASE$ } }
+}
+
+# add one of the empire's cost modifiers to the running multiplier go_cm
+go_price_mod = {
+	set_variable = { which = go_cx value = 0 }
+	export_modifier_to_variable = { modifier = $MOD$ variable = go_cx }
+	change_variable = { which = go_cm value = go_cx }
+}
+go_price_mods_country = {
+	set_variable = { which = go_cm value = 1 }
+	go_price_mod = { MOD = country_cost_mult }
+	go_price_mod = { MOD = country_$RES$_cost_mult }
+}
+go_price_cap = {
+	if = {
+		limit = { check_variable = { which = go_cm value < 0.1 } }
+		set_variable = { which = go_cm value = 0.1 }
+	}
+}
+go_price_apply = {
+	go_price_cap = yes
+	multiply_variable = { which = go_c_$JOB$_$RES$ value = go_cm }
+}
+
+# discounts by kind of thing, one resource at a time
+go_price_disc_mega = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = megastructures_cost_mult }
+	go_price_mod = { MOD = megastructures_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+go_price_disc_gateway = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = megastructures_cost_mult }
+	go_price_mod = { MOD = megastructures_$RES$_cost_mult }
+	go_price_mod = { MOD = megastructures_gateways_cost_mult }
+	go_price_mod = { MOD = megastructures_gateways_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+go_price_disc_habitat = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = megastructures_cost_mult }
+	go_price_mod = { MOD = megastructures_$RES$_cost_mult }
+	go_price_mod = { MOD = megastructures_habitat_cost_mult }
+	go_price_mod = { MOD = megastructures_habitat_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+go_price_disc_outpost = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = starbase_outpost_cost_mult }
+	go_price_mod = { MOD = starbase_outpost_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+go_price_disc_mining = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = stations_cost_mult }
+	go_price_mod = { MOD = stations_$RES$_cost_mult }
+	go_price_mod = { MOD = station_gatherers_cost_mult }
+	go_price_mod = { MOD = station_gatherers_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+go_price_disc_research = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = stations_cost_mult }
+	go_price_mod = { MOD = stations_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+go_price_disc_colony = {
+	go_price_mods_country = { RES = $RES$ }
+	go_price_mod = { MOD = ship_colonizer_cost_mult }
+	go_price_mod = { MOD = ship_colonizer_$RES$_cost_mult }
+	go_price_mod = { MOD = starbase_shipyard_build_cost_mult }
+	go_price_mod = { MOD = starbase_shipyard_build_$RES$_cost_mult }
+	go_price_apply = { JOB = $JOB$ RES = $RES$ }
+}
+
+# Influence for an outpost is an engine rule, not an economic category: base x (1 + starbase influence
+# cost). Smart Build only claims systems next to yours, so there is no distance charge.
+go_price_outpost = {
+	go_price_begin = { JOB = outpost }
+	go_price_alloys = { JOB = outpost BASE = @outpost_cost }
+	if = {
+		limit = { is_machine_empire = yes }
+		go_price_alloys = { JOB = outpost BASE = @outpost_machine_extra_cost }
+	}
+	go_price_disc_outpost = { JOB = outpost RES = alloys }
+	go_price_disc_outpost = { JOB = outpost RES = food }
+	set_variable = { which = go_c_outpost_influence value = @go_sb_outpost_influence }
+	set_variable = { which = go_cm value = 1 }
+	go_price_mod = { MOD = country_starbase_influence_cost_mult }
+	go_price_apply = { JOB = outpost RES = influence }
+}
+
+go_price_relay = {
+	go_price_begin = { JOB = relay }
+	set_variable = { which = go_c_relay_influence value = @go_sb_relay_influence }
+	go_price_alloys = { JOB = relay BASE = @go_sb_relay_alloys }
+	set_variable = { which = go_c_relay_rare_crystals value = @go_sb_relay_crystals }
+	go_price_disc_mega = { JOB = relay RES = influence }
+	go_price_disc_mega = { JOB = relay RES = alloys }
+	go_price_disc_mega = { JOB = relay RES = food }
+	go_price_disc_mega = { JOB = relay RES = rare_crystals }
+}
+
+go_price_gateway = {
+	go_price_begin = { JOB = gateway }
+	set_variable = { which = go_c_gateway_influence value = @go_sb_gateway_influence }
+	go_price_alloys = { JOB = gateway BASE = @go_sb_gateway_alloys }
+	go_price_disc_gateway = { JOB = gateway RES = influence }
+	go_price_disc_gateway = { JOB = gateway RES = alloys }
+	go_price_disc_gateway = { JOB = gateway RES = food }
+}
+
+go_price_ring = {
+	go_price_begin = { JOB = ring }
+	set_variable = { which = go_c_ring_influence value = @go_sb_ring_influence }
+	go_price_alloys = { JOB = ring BASE = @starhold_cost }
+	go_price_disc_mega = { JOB = ring RES = influence }
+	go_price_disc_mega = { JOB = ring RES = alloys }
+	go_price_disc_mega = { JOB = ring RES = food }
+}
+
+go_price_habitat = {
+	go_price_begin = { JOB = habitat }
+	set_variable = { which = go_c_habitat_influence value = @go_sb_habitat_influence }
+	go_price_alloys = { JOB = habitat BASE = @go_sb_habitat_alloys }
+	go_price_disc_habitat = { JOB = habitat RES = influence }
+	go_price_disc_habitat = { JOB = habitat RES = alloys }
+	go_price_disc_habitat = { JOB = habitat RES = food }
+}
+
+go_price_mining = {
+	go_price_begin = { JOB = mining }
+	if = {
+		limit = { country_uses_bio_ships = yes }
+		set_variable = { which = go_c_mining_food value = @civilian_station_cost }
+		multiply_variable = { which = go_c_mining_food value = @mineral_to_food_cost_ratio }
+	}
+	else = { set_variable = { which = go_c_mining_minerals value = @civilian_station_cost } }
+	if = {
+		limit = { has_valid_civic = civic_void_hive }
+		set_variable = { which = go_c_mining_unity value = @go_sb_station_void_hive_unity }
+	}
+	go_price_disc_mining = { JOB = mining RES = minerals }
+	go_price_disc_mining = { JOB = mining RES = food }
+	go_price_disc_mining = { JOB = mining RES = unity }
+}
+
+go_price_research = {
+	go_price_begin = { JOB = research }
+	if = {
+		limit = { country_uses_bio_ships = yes }
+		set_variable = { which = go_c_research_food value = @civilian_station_cost }
+		multiply_variable = { which = go_c_research_food value = @mineral_to_food_cost_ratio }
+	}
+	else = { set_variable = { which = go_c_research_minerals value = @civilian_station_cost } }
+	if = {
+		limit = { has_valid_civic = civic_void_hive }
+		set_variable = { which = go_c_research_unity value = @go_sb_station_void_hive_unity }
+	}
+	go_price_disc_research = { JOB = research RES = minerals }
+	go_price_disc_research = { JOB = research RES = food }
+	go_price_disc_research = { JOB = research RES = unity }
+}
+
+# A colony ship: vanilla's own list for ship size colonizer (common/ship_sizes/00_ship_sizes.txt), line by line.
+go_price_colony = {
+	go_price_begin = { JOB = colony }
+	if = {
+		limit = { is_virtual_empire = yes }
+		go_price_alloys = { JOB = colony BASE = @colony_cost_low }
+	}
+	else = { go_price_alloys = { JOB = colony BASE = @colony_cost_base } }
+	if = {
+		limit = { is_gestalt = no is_virtual_empire = no }
+		change_variable = { which = go_c_colony_consumer_goods value = @colony_cost_base }
+	}
+	if = {
+		limit = { is_gestalt = no is_virtual_empire = yes }
+		change_variable = { which = go_c_colony_consumer_goods value = @colony_cost_low }
+	}
+	if = {
+		limit = { is_lithoid_empire = no is_infernal_empire = no is_robot_empire = no is_hive_empire = no NOT = { has_origin = origin_synthetic_fertility } }
+		change_variable = { which = go_c_colony_food value = @colony_cost_base }
+	}
+	if = {
+		limit = { is_lithoid_empire = no is_infernal_empire = no is_robot_empire = no is_hive_empire = yes }
+		change_variable = { which = go_c_colony_food value = @colony_cost_high }
+	}
+	if = {
+		limit = { is_lithoid_empire = yes is_robot_empire = no is_hive_empire = no NOT = { has_origin = origin_synthetic_fertility } }
+		change_variable = { which = go_c_colony_minerals value = @colony_cost_base }
+	}
+	if = {
+		limit = { is_lithoid_empire = yes is_robot_empire = no is_hive_empire = yes }
+		change_variable = { which = go_c_colony_minerals value = @colony_cost_high }
+	}
+	if = {
+		limit = { is_robot_empire = yes is_gestalt = no is_virtual_empire = no }
+		change_variable = { which = go_c_colony_energy value = @colony_cost_base }
+	}
+	if = {
+		limit = { has_origin = origin_synthetic_fertility }
+		change_variable = { which = go_c_colony_energy value = @colony_cost_base }
+	}
+	if = {
+		limit = { is_robot_empire = yes is_gestalt = no is_virtual_empire = yes }
+		change_variable = { which = go_c_colony_energy value = @colony_cost_mid }
+	}
+	if = {
+		limit = { is_robot_empire = yes is_gestalt = yes is_virtual_empire = no }
+		change_variable = { which = go_c_colony_energy value = @colony_cost_high }
+	}
+	if = {
+		limit = { is_robot_empire = yes is_gestalt = yes is_virtual_empire = yes }
+		change_variable = { which = go_c_colony_energy value = @colony_cost_very_high }
+	}
+	if = {
+		limit = { is_infernal_empire = yes }
+		change_variable = { which = go_c_colony_alloys value = @colony_cost_low }
+	}
+	if = {
+		limit = { is_infernal_empire = yes is_hive_empire = yes }
+		change_variable = { which = go_c_colony_energy value = @colony_cost_mid }
+	}
+	go_price_disc_colony = { JOB = colony RES = alloys }
+	go_price_disc_colony = { JOB = colony RES = food }
+	go_price_disc_colony = { JOB = colony RES = consumer_goods }
+	go_price_disc_colony = { JOB = colony RES = minerals }
+	go_price_disc_colony = { JOB = colony RES = energy }
+}
+
+go_price_smart_build = {
+	go_price_mining = yes
+	go_price_research = yes
+	go_price_outpost = yes
+	go_price_relay = yes
+	go_price_gateway = yes
+	go_price_ring = yes
+	go_price_habitat = yes
+}
+
+go_pay = {
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_influence value > 0 } }
+		add_resource = { influence = -1 mult = go_c_$JOB$_influence }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_alloys value > 0 } }
+		add_resource = { alloys = -1 mult = go_c_$JOB$_alloys }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_food value > 0 } }
+		add_resource = { food = -1 mult = go_c_$JOB$_food }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_minerals value > 0 } }
+		add_resource = { minerals = -1 mult = go_c_$JOB$_minerals }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_energy value > 0 } }
+		add_resource = { energy = -1 mult = go_c_$JOB$_energy }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_consumer_goods value > 0 } }
+		add_resource = { consumer_goods = -1 mult = go_c_$JOB$_consumer_goods }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_rare_crystals value > 0 } }
+		add_resource = { rare_crystals = -1 mult = go_c_$JOB$_rare_crystals }
+	}
+	if = {
+		limit = { check_variable = { which = go_c_$JOB$_unity value > 0 } }
+		add_resource = { unity = -1 mult = go_c_$JOB$_unity }
+	}
+}
+
+# ---- Branch offices (influence only). Megacorp scope. go_bo_om / go_bo_hm = discount multipliers for
+# offices / holdings; go_bo_office_min = an office with no distance charge, the cheap first check.
+go_price_branch = {
+	go_price_mods_country = { RES = influence }
+	go_price_cap = yes
+	set_variable = { which = go_bo_hm value = go_cm }
+	go_price_mods_country = { RES = influence }
+	go_price_mod = { MOD = planet_branch_offices_cost_mult }
+	go_price_mod = { MOD = planet_branch_offices_influence_cost_mult }
+	go_price_mod = { MOD = country_branch_office_influence_cost_mult }
+	go_price_cap = yes
+	set_variable = { which = go_bo_om value = go_cm }
+	go_price_begin = { JOB = office }
+	set_variable = { which = go_c_office_influence value = @go_bo_office_influence }
+	multiply_variable = { which = go_c_office_influence value = go_bo_om }
+	set_variable = { which = go_bo_office_min value = go_c_office_influence }
+}
+
+# Host colony scope, root = megacorp. Reprices go_c_office_influence for this colony: base + 5 per hyperlane
+# jump from the megacorp's nearest system. The per-jump charge is a vanilla define; that it counts from the
+# nearest system, as claims and outposts do, is assumed - the files do not say. Counts to 30 jumps.
+go_price_office_here = {
+	if = {
+		limit = { go_bo_within_jumps = { N = 1 } }
+		root = { set_variable = { which = go_bo_jumps value = 1 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 2 } }
+		root = { set_variable = { which = go_bo_jumps value = 2 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 3 } }
+		root = { set_variable = { which = go_bo_jumps value = 3 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 4 } }
+		root = { set_variable = { which = go_bo_jumps value = 4 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 5 } }
+		root = { set_variable = { which = go_bo_jumps value = 5 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 6 } }
+		root = { set_variable = { which = go_bo_jumps value = 6 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 7 } }
+		root = { set_variable = { which = go_bo_jumps value = 7 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 8 } }
+		root = { set_variable = { which = go_bo_jumps value = 8 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 9 } }
+		root = { set_variable = { which = go_bo_jumps value = 9 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 10 } }
+		root = { set_variable = { which = go_bo_jumps value = 10 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 11 } }
+		root = { set_variable = { which = go_bo_jumps value = 11 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 12 } }
+		root = { set_variable = { which = go_bo_jumps value = 12 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 13 } }
+		root = { set_variable = { which = go_bo_jumps value = 13 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 14 } }
+		root = { set_variable = { which = go_bo_jumps value = 14 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 15 } }
+		root = { set_variable = { which = go_bo_jumps value = 15 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 16 } }
+		root = { set_variable = { which = go_bo_jumps value = 16 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 17 } }
+		root = { set_variable = { which = go_bo_jumps value = 17 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 18 } }
+		root = { set_variable = { which = go_bo_jumps value = 18 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 19 } }
+		root = { set_variable = { which = go_bo_jumps value = 19 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 20 } }
+		root = { set_variable = { which = go_bo_jumps value = 20 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 21 } }
+		root = { set_variable = { which = go_bo_jumps value = 21 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 22 } }
+		root = { set_variable = { which = go_bo_jumps value = 22 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 23 } }
+		root = { set_variable = { which = go_bo_jumps value = 23 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 24 } }
+		root = { set_variable = { which = go_bo_jumps value = 24 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 25 } }
+		root = { set_variable = { which = go_bo_jumps value = 25 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 26 } }
+		root = { set_variable = { which = go_bo_jumps value = 26 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 27 } }
+		root = { set_variable = { which = go_bo_jumps value = 27 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 28 } }
+		root = { set_variable = { which = go_bo_jumps value = 28 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 29 } }
+		root = { set_variable = { which = go_bo_jumps value = 29 } }
+	}
+	else_if = {
+		limit = { go_bo_within_jumps = { N = 30 } }
+		root = { set_variable = { which = go_bo_jumps value = 30 } }
+	}
+	else = { root = { set_variable = { which = go_bo_jumps value = 30 } } }
+	root = {
+		set_variable = { which = go_c_office_influence value = go_bo_jumps }
+		multiply_variable = { which = go_c_office_influence value = @go_bo_office_per_jump }
+		change_variable = { which = go_c_office_influence value = @go_bo_office_influence }
+		multiply_variable = { which = go_c_office_influence value = go_bo_om }
+	}
+}
+
+# Host colony scope, root = megacorp. One holding: its own price, doubled on another megacorp's world.
+go_price_holding_here = {
+	root = {
+		go_price_begin = { JOB = holding }
+		set_variable = { which = go_c_holding_influence value = $COST$ }
+		multiply_variable = { which = go_c_holding_influence value = go_bo_hm }
+	}
+	if = {
+		limit = { exists = owner owner = { is_megacorp = yes } }
+		root = { multiply_variable = { which = go_c_holding_influence value = 2 } }
+	}
+}

@@ -1,6 +1,6 @@
 # Galactic Overhaul - Galactic Stock Market compatibility: "Holding Group Management" policy.
 # Whether galactic_overhaul_gsm.4 runs the empire's GSM holding group each quarter. Automated is the
-# default (Dan, 2026-10-11): the event runs unless the Manual option's flag go_grp_manual is set, so it is
+# default: the event runs unless the Manual option's flag go_grp_manual is set, so it is
 # on even before this policy is ever opened. Only offered once the empire has formed a group.
 go_group_management = {
 	category = { economy galactic_overhaul }

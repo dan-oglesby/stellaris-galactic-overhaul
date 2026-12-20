@@ -17,8 +17,8 @@ go_gsm_in_our_group = {
 	event_target:gsm_grp@this = { is_same_value = event_target:go_grp }
 }
 
-# Company scope: a member the group should not put money into (Dan, 2026-10-11: "don't fully prop up
-# companies that are failing"). GSM's own verdicts: a risk warning (gsm_st - a year of losses, or a
+# Company scope: a member the group should not put money into, because it is
+# failing. GSM's own verdicts: a risk warning (gsm_st - a year of losses, or a
 # shrinking loss-making shell, heading for delisting or liquidation), or earnings negative on GSM's
 # slow 12-month baseline (gsm_np_ly). A dip in the short-term trend (gsm_np_ema) is not failing.
 go_gsm_member_failing = {

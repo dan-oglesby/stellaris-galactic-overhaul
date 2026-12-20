@@ -207,8 +207,8 @@ country_event = {
 		}
 
 		# ---------------------------------------------------------------- active desk
-		# Expected-value trading, once a quarter (Dan, 2026-10-10: "any trade where the expected value
-		# beats costs, filling from high to low value"). The model is GSM's own price rule, using only
+		# Expected-value trading, once a quarter: every trade whose expected value beats its
+		# costs, best first. The model is GSM's own price rule, using only
 		# figures GSM shows its players (target price, trailing dividends) and its own constants:
 		#   - each month a price closes @gsm_price_lambda of the gap to its target price, so over a
 		#     quarter it closes conv = 1 - (1 - lambda)^3 of it (0.657 at lambda 0.3);
@@ -591,12 +591,11 @@ country_event = {
 
 # ============================================================================
 # galactic_overhaul_gsm.4 - holding group management, quarterly, for any player empire that controls a
-# Galactic Stock Market holding group, whatever its Dividend Reinvestment setting (Dan, 2026-10-11:
-# "have the group behavior default to the automation we built"). Policy go_group_management can set it
+# Galactic Stock Market holding group, whatever its Dividend Reinvestment setting.
+# Policy go_group_management can set it
 # to Manual (flag go_grp_manual); without that flag it runs - automated is the default.
-# What it does (Dan, 2026-10-11): the group forms companies "as they seem profitable", and support is
-# "part of the automation if [it seems] reasonable: don't fully prop up companies that are failing but
-# strategically enter new markets or buffer downturns". Never forms or lists a group (Dan's choice).
+# What it does: the group forms companies where they look profitable, enters new markets and buffers
+# downturns, but does not prop up companies that are failing. It never forms or lists a group.
 # Every action is one of GSM's own: new member (gsm_grp.2), capital for a member (gsm_grp.9), support
 # purchase (gsm_grp.8), subsidiary (gsm_grp.4), the rescue switch (gsm_g_rescue, read by gsm_grp.7) -
 # so GSM's reserves, caps, prices and fees apply unchanged. Money arrives separately: the dividend

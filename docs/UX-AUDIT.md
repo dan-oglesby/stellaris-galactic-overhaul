@@ -1,7 +1,7 @@
 # Galactic Overhaul — fitting the vanilla user experience
 
-Audit, 2026-10-10, against Stellaris 4.5.2 "Cygnus" vanilla files and Dan's current 25-mod playset.
-Goal (Dan): "make sure the things we do blend in pretty well." Every finding below cites what vanilla
+Audit, 2026-10-10, against Stellaris 4.5.2 "Cygnus" vanilla files and a 25-mod playset.
+Goal: what GO adds should blend in with the game. Every finding below cites what vanilla
 does and what GO does now, so each one can be checked.
 
 ## Where GO touches the player
@@ -69,7 +69,7 @@ fix this.
 A one-day edict (`go_open_bank_edict`, `length = 1`, timer icon) sits in the Edicts list as if it were a
 policy lever, and there is also a planet decision. Vanilla opens screens from the HUD and screen
 buttons, never through edicts.
-**No mod in Dan's playset overrides `market_view.gui`**, so a "Galactic Bank" button in the vanilla
+**No mod in the playset overrides `market_view.gui`**, so a "Galactic Bank" button in the vanilla
 Market screen would be conflict-free. It would be a generated override, re-synced after patches, as
 `tools/gen_gsm_regulation.py` already does. The bottom bar is taken by Galactic Stock Market (see the
 launcher discussion).
@@ -98,6 +98,6 @@ market-host effect. It's harmless, but it's the only GO entry in the log besides
 | G | Bank entry point moved to a button in the Market screen (generated override); retire the edict and decision | larger | medium (vanilla patches; generator re-sync) |
 | H | Policy option icons: drop the borrowed stance icons, or draw matching ones | small | none |
 
-Suggested order: A, B, then C/E together (shared vocabulary), then D, F, G. Choices that need Dan:
+Suggested order: A, B, then C/E together (shared vocabulary), then D, F, G. Choices still open:
 debug-off default (B), notification defaults and frequency (D), whether G replaces or supplements the
 current doors.

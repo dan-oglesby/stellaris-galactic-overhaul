@@ -1,0 +1,53 @@
+# Costs - see common/scripted_effects/galactic_overhaul_cost_effects.txt. Country scope.
+
+# The empire has every resource go_price_<job> asked for. False until that job has been priced once.
+go_can_pay = {
+	is_variable_set = go_c_$JOB$_ready
+	OR = {
+		check_variable = { which = go_c_$JOB$_influence value <= 0 }
+		resource_stockpile_compare = { resource = influence value >= 1 mult = go_c_$JOB$_influence }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_alloys value <= 0 }
+		resource_stockpile_compare = { resource = alloys value >= 1 mult = go_c_$JOB$_alloys }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_food value <= 0 }
+		resource_stockpile_compare = { resource = food value >= 1 mult = go_c_$JOB$_food }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_minerals value <= 0 }
+		resource_stockpile_compare = { resource = minerals value >= 1 mult = go_c_$JOB$_minerals }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_energy value <= 0 }
+		resource_stockpile_compare = { resource = energy value >= 1 mult = go_c_$JOB$_energy }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_consumer_goods value <= 0 }
+		resource_stockpile_compare = { resource = consumer_goods value >= 1 mult = go_c_$JOB$_consumer_goods }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_rare_crystals value <= 0 }
+		resource_stockpile_compare = { resource = rare_crystals value >= 1 mult = go_c_$JOB$_rare_crystals }
+	}
+	OR = {
+		check_variable = { which = go_c_$JOB$_unity value <= 0 }
+		resource_stockpile_compare = { resource = unity value >= 1 mult = go_c_$JOB$_unity }
+	}
+}
+
+# Host colony scope, root = megacorp: a system of root's lies within N hyperlane jumps.
+go_bo_within_jumps = {
+	solar_system = {
+		closest_system = {
+			limit = {
+				exists = space_owner
+				space_owner = { is_same_value = root }
+			}
+			min_steps = 0
+			max_steps = $N$
+			exists = space_owner
+		}
+	}
+}

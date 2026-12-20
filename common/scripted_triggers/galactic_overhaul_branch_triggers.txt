@@ -76,7 +76,7 @@ go_bo_colony_qualifies = {
 		}
 	}
 
-	# CRIMINAL EXPANSION SETTING (Dan, 2026-10-10). A Criminal Syndicate may pick how far the sweep
+	# CRIMINAL EXPANSION SETTING. A Criminal Syndicate may pick how far the sweep
 	# expands its syndicate: go_bo_no_new = never open new offices (holdings are still built on the
 	# offices it already has); go_bo_hostile_only = open only on worlds of empires hostile to it.
 	# Only the OPENING step calls this trigger, so holdings on existing offices are unaffected.

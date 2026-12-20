@@ -30,6 +30,8 @@ country_event = {
 			log = "GALACTIC_OVERHAUL_BRANCH: [This.GetName] sweep start (offices=[This.go_bo_obudget] holdings=[This.go_bo_hbudget])"
 		}
 
+		go_price_branch = yes
+
 		every_country = {
 			limit = {
 				# PERF: stop walking the galaxy once BOTH monthly budgets are spent. This is
@@ -62,30 +64,35 @@ country_event = {
 					limit = {
 						go_bo_colony_qualifies = yes
 						root = { check_variable = { which = go_bo_obudget value > 0 } }
-						root = { resource_stockpile_compare = { resource = influence value >= @go_bo_office_influence } }
+						root = { resource_stockpile_compare = { resource = influence value >= 1 mult = go_bo_office_min } }
 					}
-					establish_branch_office = root
-					root = {
-						add_resource = { influence = @go_bo_office_influence_neg }
-						change_variable = { which = go_bo_obudget value = -1 }
-					}
+					go_price_office_here = yes
 					if = {
-						limit = { root = { go_debug_on = yes } }
-						log = "GALACTIC_OVERHAUL_BRANCH: [Root.GetName] opened office on [This.GetName]"
-					}
-					# Routine activity (GO_MESSAGE_ACTIVITY: notification list, no toast). This scope is the
-					# HOST planet, owned by another empire - a message created here would go to them, so it
-					# is created in root (us) with the planet passed in as an event target.
-					save_event_target_as = go_bo_new_office
-					root = {
-						create_message = {
-							type = GO_MESSAGE_ACTIVITY
-							localization = GO_MSG_BRANCH_OPENED
-							days = 30
-							target = event_target:go_bo_new_office
-							variable = { type = name localization = PLANET scope = event_target:go_bo_new_office }
+						limit = { root = { go_can_pay = { JOB = office } } }
+						establish_branch_office = root
+						root = {
+							go_pay = { JOB = office }
+							change_variable = { which = go_bo_obudget value = -1 }
+						}
+						if = {
+							limit = { root = { go_debug_on = yes } }
+							log = "GALACTIC_OVERHAUL_BRANCH: [Root.GetName] opened office on [This.GetName]"
+						}
+						# Routine activity (GO_MESSAGE_ACTIVITY: notification list, no toast). This scope is the
+						# HOST planet, owned by another empire - a message created here would go to them, so it
+						# is created in root (us) with the planet passed in as an event target.
+						save_event_target_as = go_bo_new_office
+						root = {
+							create_message = {
+								type = GO_MESSAGE_ACTIVITY
+								localization = GO_MSG_BRANCH_OPENED
+								days = 30
+								target = event_target:go_bo_new_office
+								variable = { type = name localization = PLANET scope = event_target:go_bo_new_office }
+							}
 						}
 					}
+					else = { if = { limit = { root = { go_debug_on = yes } } log = "GALACTIC_OVERHAUL_BRANCH: [This.GetName] too far away to afford an office now" } }
 				}
 				else_if = {
 					# ---- BUILD a holding on root's existing office ----
@@ -93,8 +100,6 @@ country_event = {
 						has_branch_office = root
 						free_branch_office_building_slots > 0
 						root = { check_variable = { which = go_bo_hbudget value > 0 } }
-						root = { resource_stockpile_compare = { resource = influence value >= @go_bo_holding_influence } }
-						root = { resource_stockpile_compare = { resource = minerals value >= @go_bo_holding_minerals } }
 					}
 					go_bo_build_best_holding = yes
 				}

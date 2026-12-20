@@ -14,6 +14,7 @@
 # potential/allow checks, so this ladder does the gating itself.
 # ============================================================================
 
+# COST = the building's own influence price (vanilla 14_branch_office_buildings.txt; checked by tools/check_costs.py).
 # Build one holding + pay the real cost + count it against the monthly budget.
 # NOTE: $HOLDING$ is a parse-time param (safe in a log); scope macros like
 # [This.x] are NOT rendered in scripted_effect logs, so none are used here.
@@ -30,10 +31,13 @@ go_bo_do_build_holding = {
 		if = { limit = { root = { go_debug_on = yes } } log = "GALACTIC_OVERHAUL_BRANCH: skipping $HOLDING$ - attempted here recently" }
 	}
 	else = {
+	go_price_holding_here = { COST = $COST$ }
+	if = {
+		limit = { root = { go_can_pay = { JOB = holding } } }
 	set_timed_planet_flag = { flag = go_bo_tried_$HOLDING$ days = @go_bo_retry_days }
 	add_holding = { holding = $HOLDING$ owner = root }
 	root = {
-		add_resource = { influence = @go_bo_holding_influence_neg minerals = @go_bo_holding_minerals_neg }
+		go_pay = { JOB = holding }
 		change_variable = { which = go_bo_hbudget value = -1 }
 		# Advance the diversity rotation so the NEXT office starts from a different
 		# candidate. Without this the ladder is a fixed if/else_if chain and every
@@ -46,6 +50,8 @@ go_bo_do_build_holding = {
 		}
 		if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_BRANCH: built $HOLDING$ (macro-free: scripted_effect logs don't render scope tokens)" }
 	}
+	}
+	else = { if = { limit = { root = { go_debug_on = yes } } log = "GALACTIC_OVERHAUL_BRANCH: saving up for $HOLDING$" } }
 	}
 }
 
@@ -88,47 +94,47 @@ go_bo_build_best_holding_legit = {
 	# build THAT (vanilla applies the capital-trader bonus automatically once it exists).
 	if = {
 		limit = { NOT = { has_holding = { holding = building_private_mining_consortium owner = root } } root = { OR = { has_valid_civic = civic_private_prospectors has_valid_civic = civic_privatized_exploration } } }
-		go_bo_do_build_holding = { HOLDING = building_private_mining_consortium }
+		go_bo_do_build_holding = { HOLDING = building_private_mining_consortium COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_food_conglomerate owner = root } } root = { OR = { has_valid_civic = civic_corporate_anglers has_valid_civic = civic_corporate_machine_anglers has_valid_civic = civic_permanent_employment has_valid_civic = civic_corporate_beastmasters has_valid_civic = civic_corporate_deep_sleep } } }
-		go_bo_do_build_holding = { HOLDING = building_food_conglomerate }
+		go_bo_do_build_holding = { HOLDING = building_food_conglomerate COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_virtual_entertainment_studios owner = root } } root = { OR = { has_valid_civic = civic_corporate_crafters has_valid_civic = civic_media_conglomerate has_valid_civic = civic_tankbound_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_virtual_entertainment_studios }
+		go_bo_do_build_holding = { HOLDING = building_virtual_entertainment_studios COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_private_shipyards owner = root } } root = { OR = { has_valid_civic = civic_naval_contractors has_valid_civic = civic_corporate_catalytic_processing has_valid_civic = civic_corporate_flight_schools } } }
-		go_bo_do_build_holding = { HOLDING = building_private_shipyards }
+		go_bo_do_build_holding = { HOLDING = building_private_shipyards COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_military_contractors owner = root } } root = { OR = { has_valid_civic = civic_private_military_companies has_valid_civic = civic_corporate_hired_guns has_valid_civic = civic_crusader_spirit_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_military_contractors }
+		go_bo_do_build_holding = { HOLDING = building_military_contractors COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_industrial_subsidiary owner = root } } root = { OR = { has_valid_civic = civic_corporate_relentless_industrialists has_valid_civic = civic_corporate_scavengers } } }
-		go_bo_do_build_holding = { HOLDING = building_industrial_subsidiary }
+		go_bo_do_build_holding = { HOLDING = building_industrial_subsidiary COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_public_relations_office owner = root } } root = { OR = { has_valid_civic = civic_public_relations_specialists has_valid_civic = civic_corporate_ascensionists has_valid_civic = civic_corporate_galactic_curators } } }
-		go_bo_do_build_holding = { HOLDING = building_public_relations_office }
+		go_bo_do_build_holding = { HOLDING = building_public_relations_office COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_private_research_initiative owner = root } } root = { OR = { has_valid_civic = civic_corporate_crowdsourcing has_valid_civic = civic_astrometeorology_megacorp has_valid_civic = civic_corporate_dark_consortium } } }
-		go_bo_do_build_holding = { HOLDING = building_private_research_initiative }
+		go_bo_do_build_holding = { HOLDING = building_private_research_initiative COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_amusement_megaplex owner = root } } root = { OR = { has_valid_civic = civic_corporate_hedonism has_valid_civic = civic_corporate_hyperspace_specialty has_valid_civic = civic_storm_callers_megacorp } } }
-		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex }
+		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_commercial_forum owner = root } } root = { OR = { has_valid_civic = civic_trading_posts has_valid_civic = civic_franchising has_valid_civic = civic_caravan_masters_corporate has_valid_civic = civic_memory_vault_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_commercial_forum }
+		go_bo_do_build_holding = { HOLDING = building_commercial_forum COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_private_security owner = root } } root = { has_valid_civic = civic_dystopian_society } }
-		go_bo_do_build_holding = { HOLDING = building_private_security }
+		go_bo_do_build_holding = { HOLDING = building_private_security COST = 10 }
 	}
 
 	# ===================== PRIORITY 2: deficit-first =====================
@@ -137,23 +143,23 @@ go_bo_build_best_holding_legit = {
 	# jobs can't work.
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_virtual_entertainment_studios owner = root } } root = { has_monthly_income = { resource = consumer_goods value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_virtual_entertainment_studios }
+		go_bo_do_build_holding = { HOLDING = building_virtual_entertainment_studios COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_private_shipyards owner = root } } root = { has_monthly_income = { resource = alloys value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_private_shipyards }
+		go_bo_do_build_holding = { HOLDING = building_private_shipyards COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_amusement_megaplex owner = root } } root = { has_monthly_income = { resource = energy value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex }
+		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_private_mining_consortium owner = root } } NOT = { is_planet_class = pc_city } root = { has_monthly_income = { resource = minerals value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_private_mining_consortium }
+		go_bo_do_build_holding = { HOLDING = building_private_mining_consortium COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_food_conglomerate owner = root } } NOT = { is_planet_class = pc_relic } root = { has_monthly_income = { resource = food value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_food_conglomerate }
+		go_bo_do_build_holding = { HOLDING = building_food_conglomerate COST = 10 }
 	}
 
 		# ===================== PRIORITY 3: DIVERSITY ROTATION =====================
@@ -164,52 +170,52 @@ go_bo_build_best_holding_legit = {
 	# fixed-order sweep below, which fills whatever is still missing.
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 0 } } NOT = { has_holding = { holding = building_commercial_forum owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_commercial_forum }
+		go_bo_do_build_holding = { HOLDING = building_commercial_forum COST = 25 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 1 } } NOT = { has_holding = { holding = building_private_research_initiative owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_private_research_initiative }
+		go_bo_do_build_holding = { HOLDING = building_private_research_initiative COST = 25 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 2 } } NOT = { has_holding = { holding = building_public_relations_office owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_public_relations_office }
+		go_bo_do_build_holding = { HOLDING = building_public_relations_office COST = 25 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 3 } } NOT = { has_holding = { holding = building_military_contractors owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_military_contractors }
+		go_bo_do_build_holding = { HOLDING = building_military_contractors COST = 10 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 4 } } NOT = { has_holding = { holding = building_industrial_subsidiary owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_industrial_subsidiary }
+		go_bo_do_build_holding = { HOLDING = building_industrial_subsidiary COST = 25 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 5 } } NOT = { has_holding = { holding = building_amusement_megaplex owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex }
+		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex COST = 25 }
 	}
 	# fallback: rotated pick already present - fill the first missing candidate
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_commercial_forum owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_commercial_forum }
+		go_bo_do_build_holding = { HOLDING = building_commercial_forum COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_private_research_initiative owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_private_research_initiative }
+		go_bo_do_build_holding = { HOLDING = building_private_research_initiative COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_public_relations_office owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_public_relations_office }
+		go_bo_do_build_holding = { HOLDING = building_public_relations_office COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_military_contractors owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_military_contractors }
+		go_bo_do_build_holding = { HOLDING = building_military_contractors COST = 10 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_industrial_subsidiary owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_industrial_subsidiary }
+		go_bo_do_build_holding = { HOLDING = building_industrial_subsidiary COST = 25 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_amusement_megaplex owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex }
+		go_bo_do_build_holding = { HOLDING = building_amusement_megaplex COST = 25 }
 	}
 	else = {
 		if = { limit = { root = { go_debug_on = yes } } log = "GALACTIC_OVERHAUL_BRANCH: legit office already has every rotation candidate" }
@@ -229,69 +235,69 @@ go_bo_build_best_holding_criminal = {
 	# ---------- PRIORITY 1: civic-boosted ----------
 	if = {
 		limit = { NOT = { has_holding = { holding = building_wildcat_miners owner = root } } root = { OR = { has_valid_civic = civic_private_prospectors has_valid_civic = civic_privatized_exploration } } }
-		go_bo_do_build_holding = { HOLDING = building_wildcat_miners }
+		go_bo_do_build_holding = { HOLDING = building_wildcat_miners COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_bio_reprocessing_facilities owner = root } } root = { OR = { has_valid_civic = civic_permanent_employment has_valid_civic = civic_corporate_deep_sleep } } }
-		go_bo_do_build_holding = { HOLDING = building_bio_reprocessing_facilities }
+		go_bo_do_build_holding = { HOLDING = building_bio_reprocessing_facilities COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_underground_chemists owner = root } } root = { OR = { has_valid_civic = civic_corporate_crafters has_valid_civic = civic_media_conglomerate has_valid_civic = civic_tankbound_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_underground_chemists }
+		go_bo_do_build_holding = { HOLDING = building_underground_chemists COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_wrecking_yards owner = root } } root = { OR = { has_valid_civic = civic_naval_contractors has_valid_civic = civic_corporate_catalytic_processing has_valid_civic = civic_caravan_masters_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_wrecking_yards }
+		go_bo_do_build_holding = { HOLDING = building_wrecking_yards COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_pirate_haven owner = root } } root = { OR = { has_valid_civic = civic_private_military_companies has_valid_civic = civic_corporate_hired_guns has_valid_civic = civic_crusader_spirit_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_pirate_haven }
+		go_bo_do_build_holding = { HOLDING = building_pirate_haven COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_underground_clubs owner = root } } root = { OR = { has_valid_civic = civic_corporate_hedonism has_valid_civic = civic_corporate_hyperspace_specialty } } }
-		go_bo_do_build_holding = { HOLDING = building_underground_clubs }
+		go_bo_do_build_holding = { HOLDING = building_underground_clubs COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_syndicate_outreach_office owner = root } } root = { OR = { has_valid_civic = civic_public_relations_specialists has_valid_civic = civic_corporate_ascensionists } } }
-		go_bo_do_build_holding = { HOLDING = building_syndicate_outreach_office }
+		go_bo_do_build_holding = { HOLDING = building_syndicate_outreach_office COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_illicit_research_labs owner = root } } root = { OR = { has_valid_civic = civic_corporate_dark_consortium has_valid_civic = civic_memory_vault_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_illicit_research_labs }
+		go_bo_do_build_holding = { HOLDING = building_illicit_research_labs COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_smuggling_rings owner = root } } root = { OR = { has_valid_civic = civic_trading_posts has_valid_civic = civic_franchising has_valid_civic = civic_caravan_masters_corporate } } }
-		go_bo_do_build_holding = { HOLDING = building_smuggling_rings }
+		go_bo_do_build_holding = { HOLDING = building_smuggling_rings COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_disinformation_center owner = root } } root = { OR = { has_valid_civic = civic_brand_loyalty has_valid_civic = civic_secret_societies_corporate has_valid_civic = civic_corporate_guided_sapience } } }
-		go_bo_do_build_holding = { HOLDING = building_disinformation_center }
+		go_bo_do_build_holding = { HOLDING = building_disinformation_center COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_subversive_shrine owner = root } } root = { has_valid_civic = civic_gospel_of_the_masses } }
-		go_bo_do_build_holding = { HOLDING = building_subversive_shrine }
+		go_bo_do_build_holding = { HOLDING = building_subversive_shrine COST = 30 }
 	}
 
 	# ---------- PRIORITY 2: deficit-first ----------
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_underground_chemists owner = root } } root = { has_monthly_income = { resource = consumer_goods value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_underground_chemists }
+		go_bo_do_build_holding = { HOLDING = building_underground_chemists COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_wrecking_yards owner = root } } root = { has_monthly_income = { resource = alloys value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_wrecking_yards }
+		go_bo_do_build_holding = { HOLDING = building_wrecking_yards COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_underground_clubs owner = root } } root = { has_monthly_income = { resource = energy value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_underground_clubs }
+		go_bo_do_build_holding = { HOLDING = building_underground_clubs COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_wildcat_miners owner = root } } NOT = { is_planet_class = pc_city } root = { has_monthly_income = { resource = minerals value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_wildcat_miners }
+		go_bo_do_build_holding = { HOLDING = building_wildcat_miners COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_bio_reprocessing_facilities owner = root } } NOT = { is_planet_class = pc_relic } root = { has_monthly_income = { resource = food value < 0 } } }
-		go_bo_do_build_holding = { HOLDING = building_bio_reprocessing_facilities }
+		go_bo_do_build_holding = { HOLDING = building_bio_reprocessing_facilities COST = 20 }
 	}
 
 		# ===================== PRIORITY 3: DIVERSITY ROTATION =====================
@@ -302,52 +308,52 @@ go_bo_build_best_holding_criminal = {
 	# fixed-order sweep below, which fills whatever is still missing.
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 0 } } NOT = { has_holding = { holding = building_smuggling_rings owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_smuggling_rings }
+		go_bo_do_build_holding = { HOLDING = building_smuggling_rings COST = 30 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 1 } } NOT = { has_holding = { holding = building_illicit_research_labs owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_illicit_research_labs }
+		go_bo_do_build_holding = { HOLDING = building_illicit_research_labs COST = 30 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 2 } } NOT = { has_holding = { holding = building_syndicate_outreach_office owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_syndicate_outreach_office }
+		go_bo_do_build_holding = { HOLDING = building_syndicate_outreach_office COST = 30 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 3 } } NOT = { has_holding = { holding = building_pirate_haven owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_pirate_haven }
+		go_bo_do_build_holding = { HOLDING = building_pirate_haven COST = 20 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 4 } } NOT = { has_holding = { holding = building_disinformation_center owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_disinformation_center }
+		go_bo_do_build_holding = { HOLDING = building_disinformation_center COST = 30 }
 	}
 	else_if = {
 		limit = { root = { check_variable = { which = go_bo_rotate value = 5 } } NOT = { has_holding = { holding = building_underground_clubs owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_underground_clubs }
+		go_bo_do_build_holding = { HOLDING = building_underground_clubs COST = 30 }
 	}
 	# fallback: rotated pick already present - fill the first missing candidate
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_smuggling_rings owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_smuggling_rings }
+		go_bo_do_build_holding = { HOLDING = building_smuggling_rings COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_illicit_research_labs owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_illicit_research_labs }
+		go_bo_do_build_holding = { HOLDING = building_illicit_research_labs COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_syndicate_outreach_office owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_syndicate_outreach_office }
+		go_bo_do_build_holding = { HOLDING = building_syndicate_outreach_office COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_pirate_haven owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_pirate_haven }
+		go_bo_do_build_holding = { HOLDING = building_pirate_haven COST = 20 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_disinformation_center owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_disinformation_center }
+		go_bo_do_build_holding = { HOLDING = building_disinformation_center COST = 30 }
 	}
 	else_if = {
 		limit = { NOT = { has_holding = { holding = building_underground_clubs owner = root } } }
-		go_bo_do_build_holding = { HOLDING = building_underground_clubs }
+		go_bo_do_build_holding = { HOLDING = building_underground_clubs COST = 30 }
 	}
 	else = {
 		if = { limit = { root = { go_debug_on = yes } } log = "GALACTIC_OVERHAUL_BRANCH: criminal office already has every rotation candidate" }

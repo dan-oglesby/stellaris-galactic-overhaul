@@ -39,6 +39,8 @@ country_event = {
 		if = {
 			limit = { has_policy_flag = go_smartbuild_active }
 			set_country_flag = go_smartbuild_enrolled
+			# this month's prices, for the constructors' own checks (go_can_pay)
+			go_price_smart_build = yes
 			every_owned_fleet = {
 				limit = { is_ship_size = constructor NOT = { has_fleet_flag = go_smartbuild_ship } }
 				set_fleet_flag = go_smartbuild_ship
@@ -98,7 +100,7 @@ fleet_event = {
 							id = gbsb.1.t.mining
 							root = {
 								go_smartbuild_fleet_free = { FLEET = root }
-								owner = { resource_stockpile_compare = { resource = alloys value >= @go_sb_station_alloys } }
+								owner = { go_can_pay = { JOB = mining } }
 								go_smartbuild_mining_check = { CHECK_SYSTEM = prev }
 							}
 						}
@@ -111,9 +113,13 @@ fleet_event = {
 									orbit_planet = this
 									effect = {
 										id = gbsb.1.e.mining_p
-										create_mining_station = { owner = root.owner }
-										root = { owner = { add_resource = { alloys = @go_sb_station_alloys_neg } } }
-										if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] BUILT MINING STATION at [This.GetName]" }
+										if = {
+											limit = { root = { owner = { go_can_pay = { JOB = mining } } } }
+											create_mining_station = { owner = root.owner }
+											root = { owner = { go_pay = { JOB = mining } } }
+											if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] BUILT MINING STATION at [This.GetName]" }
+										}
+										else = { if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] mining station: cannot afford it now" } }
 									}
 								}
 								failed = { effect = { id = gbsb.1.e.mining_f if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] mining: no deposit body" } } }
@@ -128,7 +134,7 @@ fleet_event = {
 							id = gbsb.1.t.research
 							root = {
 								go_smartbuild_fleet_free = { FLEET = root }
-								owner = { resource_stockpile_compare = { resource = alloys value >= @go_sb_station_alloys } }
+								owner = { go_can_pay = { JOB = research } }
 								go_smartbuild_research_check = { CHECK_SYSTEM = prev }
 							}
 						}
@@ -141,9 +147,13 @@ fleet_event = {
 									orbit_planet = this
 									effect = {
 										id = gbsb.1.e.research_p
-										create_research_station = { owner = root.owner }
-										root = { owner = { add_resource = { alloys = @go_sb_station_alloys_neg } } }
-										if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] BUILT RESEARCH STATION at [This.GetName]" }
+										if = {
+											limit = { root = { owner = { go_can_pay = { JOB = research } } } }
+											create_research_station = { owner = root.owner }
+											root = { owner = { go_pay = { JOB = research } } }
+											if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] BUILT RESEARCH STATION at [This.GetName]" }
+										}
+										else = { if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] research station: cannot afford it now" } }
 									}
 								}
 								failed = { effect = { id = gbsb.1.e.research_f if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [Root.GetName] research: no deposit body" } } }
@@ -159,8 +169,7 @@ fleet_event = {
 						root = {
 							go_smartbuild_fleet_free = { FLEET = root }
 							owner = {
-								resource_stockpile_compare = { resource = influence value >= @go_sb_outpost_influence }
-								resource_stockpile_compare = { resource = alloys value >= @go_sb_outpost_alloys }
+								go_can_pay = { JOB = outpost }
 							}
 							go_smartbuild_outpost_check = { CHECK_SYSTEM = prev }
 						}
@@ -196,8 +205,7 @@ fleet_event = {
 							go_smartbuild_fleet_free = { FLEET = root }
 							owner = {
 								has_technology = tech_hyper_relays
-								resource_stockpile_compare = { resource = alloys value >= @go_sb_relay_alloys }
-								resource_stockpile_compare = { resource = influence value >= @go_sb_relay_influence }
+								go_can_pay = { JOB = relay }
 							}
 							go_smartbuild_relay_check = { CHECK_SYSTEM = prev }
 						}
@@ -233,8 +241,7 @@ fleet_event = {
 							go_smartbuild_fleet_free = { FLEET = root }
 							owner = {
 								has_technology = tech_gateway_construction
-								resource_stockpile_compare = { resource = alloys value >= @go_sb_gateway_alloys }
-								resource_stockpile_compare = { resource = influence value >= @go_sb_gateway_influence }
+								go_can_pay = { JOB = gateway }
 							}
 							go_smartbuild_gateway_check = { CHECK_SYSTEM = prev }
 						}
@@ -270,8 +277,7 @@ fleet_event = {
 							go_smartbuild_fleet_free = { FLEET = root }
 							owner = {
 								has_technology = tech_orbital_ring_tier_1
-								resource_stockpile_compare = { resource = alloys value >= @go_sb_ring_alloys }
-								resource_stockpile_compare = { resource = influence value >= @go_sb_ring_influence }
+								go_can_pay = { JOB = ring }
 							}
 							go_smartbuild_ring_check = { CHECK_SYSTEM = prev }
 						}
@@ -307,8 +313,7 @@ fleet_event = {
 							go_smartbuild_fleet_free = { FLEET = root }
 							owner = {
 								has_technology = tech_habitat_1
-								resource_stockpile_compare = { resource = alloys value >= @go_sb_habitat_alloys }
-								resource_stockpile_compare = { resource = influence value >= @go_sb_habitat_influence }
+								go_can_pay = { JOB = habitat }
 							}
 							go_smartbuild_habitat_check = { CHECK_SYSTEM = prev }
 						}
@@ -352,18 +357,17 @@ planet_event = {
 		random_fleet_in_orbit = {
 			limit = { has_fleet_flag = go_smartbuild_ship has_fleet_flag = go_smartbuild_blocked_fleet }
 			owner = { save_event_target_as = gbsb_builder }
+			event_target:gbsb_builder = { go_price_outpost = yes }
 			if = {
 				limit = {
 					solar_system = { NOR = { exists = space_owner } }
 					event_target:gbsb_builder = {
-						resource_stockpile_compare = { resource = influence value >= @go_sb_outpost_influence }
-						resource_stockpile_compare = { resource = alloys value >= @go_sb_outpost_alloys }
+						go_can_pay = { JOB = outpost }
 					}
 				}
 				solar_system = { create_starbase = { size = starbase_outpost owner = event_target:gbsb_builder } }
 				event_target:gbsb_builder = {
-					add_resource = { influence = @go_sb_outpost_influence_neg }
-					add_resource = { alloys = @go_sb_outpost_alloys_neg }
+					go_pay = { JOB = outpost }
 				}
 				if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [This.GetName] CLAIMED OUTPOST" }
 			}
@@ -383,18 +387,17 @@ planet_event = {
 		random_fleet_in_orbit = {
 			limit = { has_fleet_flag = go_smartbuild_ship has_fleet_flag = go_smartbuild_blocked_fleet }
 			owner = { save_event_target_as = gbsb_builder }
+			event_target:gbsb_builder = { go_price_relay = yes }
 			if = {
 				limit = {
 					solar_system = { NOR = { has_megastructure = hyper_relay has_megastructure = hyper_relay_restored } }
 					event_target:gbsb_builder = {
-						resource_stockpile_compare = { resource = alloys value >= @go_sb_relay_alloys }
-						resource_stockpile_compare = { resource = influence value >= @go_sb_relay_influence }
+						go_can_pay = { JOB = relay }
 					}
 				}
 				prev = { solar_system = { spawn_megastructure = { type = hyper_relay owner = event_target:gbsb_builder coords_from = prev } } }
 				event_target:gbsb_builder = {
-					add_resource = { alloys = @go_sb_relay_alloys_neg }
-					add_resource = { influence = @go_sb_relay_influence_neg }
+					go_pay = { JOB = relay }
 				}
 				if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [This.GetName] BUILT HYPER RELAY" }
 			}
@@ -414,18 +417,17 @@ planet_event = {
 		random_fleet_in_orbit = {
 			limit = { has_fleet_flag = go_smartbuild_ship has_fleet_flag = go_smartbuild_blocked_fleet }
 			owner = { save_event_target_as = gbsb_builder }
+			event_target:gbsb_builder = { go_price_gateway = yes }
 			if = {
 				limit = {
 					solar_system = { NOR = { has_megastructure = gateway_final has_megastructure = gateway_restored has_megastructure = gateway_0 } }
 					event_target:gbsb_builder = {
-						resource_stockpile_compare = { resource = alloys value >= @go_sb_gateway_alloys }
-						resource_stockpile_compare = { resource = influence value >= @go_sb_gateway_influence }
+						go_can_pay = { JOB = gateway }
 					}
 				}
 				prev = { solar_system = { spawn_megastructure = { type = gateway_0 owner = event_target:gbsb_builder coords_from = prev } } }
 				event_target:gbsb_builder = {
-					add_resource = { alloys = @go_sb_gateway_alloys_neg }
-					add_resource = { influence = @go_sb_gateway_influence_neg }
+					go_pay = { JOB = gateway }
 				}
 				if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [This.GetName] BUILT GATEWAY" }
 			}
@@ -445,18 +447,17 @@ planet_event = {
 		random_fleet_in_orbit = {
 			limit = { has_fleet_flag = go_smartbuild_ship has_fleet_flag = go_smartbuild_blocked_fleet }
 			owner = { save_event_target_as = gbsb_builder }
+			event_target:gbsb_builder = { go_price_ring = yes }
 			if = {
 				limit = {
 					prev = { NOR = { has_planet_flag = megastructure has_planet_flag = has_megastructure } }
 					event_target:gbsb_builder = {
-						resource_stockpile_compare = { resource = alloys value >= @go_sb_ring_alloys }
-						resource_stockpile_compare = { resource = influence value >= @go_sb_ring_influence }
+						go_can_pay = { JOB = ring }
 					}
 				}
 				prev = { solar_system = { spawn_megastructure = { type = orbital_ring owner = event_target:gbsb_builder coords_from = prev } } }
 				event_target:gbsb_builder = {
-					add_resource = { alloys = @go_sb_ring_alloys_neg }
-					add_resource = { influence = @go_sb_ring_influence_neg }
+					go_pay = { JOB = ring }
 				}
 				if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [This.GetName] BUILT ORBITAL RING" }
 			}
@@ -476,18 +477,17 @@ planet_event = {
 		random_fleet_in_orbit = {
 			limit = { has_fleet_flag = go_smartbuild_ship has_fleet_flag = go_smartbuild_blocked_fleet }
 			owner = { save_event_target_as = gbsb_builder }
+			event_target:gbsb_builder = { go_price_habitat = yes }
 			if = {
 				limit = {
 					solar_system = { NOR = { has_megastructure = habitat_central_complex has_megastructure = habitat_central_complex_restored } }
 					event_target:gbsb_builder = {
-						resource_stockpile_compare = { resource = alloys value >= @go_sb_habitat_alloys }
-						resource_stockpile_compare = { resource = influence value >= @go_sb_habitat_influence }
+						go_can_pay = { JOB = habitat }
 					}
 				}
 				prev = { solar_system = { spawn_megastructure = { type = habitat_central_complex owner = event_target:gbsb_builder coords_from = prev } } }
 				event_target:gbsb_builder = {
-					add_resource = { alloys = @go_sb_habitat_alloys_neg }
-					add_resource = { influence = @go_sb_habitat_influence_neg }
+					go_pay = { JOB = habitat }
 				}
 				if = { limit = { go_debug_on = yes } log = "GALACTIC_OVERHAUL_SMARTBUILD: [This.GetName] BUILT HABITAT" }
 			}

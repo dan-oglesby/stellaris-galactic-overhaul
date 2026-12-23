@@ -110,10 +110,11 @@ country_event = {
 	trigger = {
 		is_ai = no
 		is_country_type = default
-		# cheap exit once both have been handled
+		# cheap exit once all three have been handled
 		OR = {
 			NOT = { has_country_flag = go_default_bank_done }
 			NOT = { has_country_flag = go_default_drip_done }
+			NOT = { has_country_flag = go_default_split_done }
 		}
 	}
 
@@ -145,8 +146,6 @@ country_event = {
 		# --- Dividends into the holding group, once one exists ---------------
 		# Both gates matter: the POLICY needs gsm_initialized, and the go_drip_group OPTION needs
 		# gsm_has_group. Setting it before a group exists would be rejected, so this waits.
-		# Group Dividend Split is left alone - its default option carries no flag and already
-		# means all of it.
 		if = {
 			limit = {
 				NOT = { has_country_flag = go_default_drip_done }
@@ -163,6 +162,30 @@ country_event = {
 			create_message = {
 				type = GO_MESSAGE_AUTOMATION
 				localization = GO_MSG_DEFAULT_DRIP
+				days = 30
+			}
+		}
+
+		# --- Group Dividend Split: three quarters in, a quarter kept as trade -
+		# The policy only exists while dividends go Into Holding Group, so this waits for that (the
+		# same month as the block above if the engine updates policy flags at once, else the next).
+		# Its own default option, all of it, carries no flag; this moves the starting point to 75%.
+		if = {
+			limit = {
+				NOT = { has_country_flag = go_default_split_done }
+				has_global_flag = gsm_initialized
+				has_country_flag = gsm_has_group
+				has_policy_flag = go_drip_group
+			}
+			set_country_flag = go_default_split_done
+			set_policy = { policy = go_group_dividend_split option = go_split_75 cooldown = yes }
+			if = {
+				limit = { go_debug_on = yes }
+				log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] group dividend split defaulted to three quarters"
+			}
+			create_message = {
+				type = GO_MESSAGE_AUTOMATION
+				localization = GO_MSG_DEFAULT_SPLIT
 				days = 30
 			}
 		}

@@ -110,11 +110,12 @@ country_event = {
 	trigger = {
 		is_ai = no
 		is_country_type = default
-		# cheap exit once all three have been handled
+		# cheap exit once all four have been handled
 		OR = {
 			NOT = { has_country_flag = go_default_bank_done }
 			NOT = { has_country_flag = go_default_drip_done }
 			NOT = { has_country_flag = go_default_split_done }
+			NOT = { has_country_flag = go_default_surplus_done }
 		}
 	}
 
@@ -186,6 +187,26 @@ country_event = {
 			create_message = {
 				type = GO_MESSAGE_AUTOMATION
 				localization = GO_MSG_DEFAULT_SPLIT
+				days = 30
+			}
+		}
+
+
+		# --- Surplus Trade Investment into the index, once the exchange exists ----
+		if = {
+			limit = {
+				NOT = { has_country_flag = go_default_surplus_done }
+				has_global_flag = gsm_initialized
+			}
+			set_country_flag = go_default_surplus_done
+			set_policy = { policy = go_trade_surplus option = go_ts_index cooldown = yes }
+			if = {
+				limit = { go_debug_on = yes }
+				log = "GALACTIC_OVERHAUL_DEFAULTS: [This.GetName] surplus trade defaulted to Invest in the Index"
+			}
+			create_message = {
+				type = GO_MESSAGE_AUTOMATION
+				localization = GO_MSG_DEFAULT_SURPLUS
 				days = 30
 			}
 		}

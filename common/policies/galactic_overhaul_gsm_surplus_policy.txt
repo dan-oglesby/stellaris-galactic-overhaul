@@ -1,0 +1,34 @@
+# Galactic Overhaul - Galactic Stock Market compatibility: "Surplus Trade Investment" policy.
+# What happens to trade piling up near the storage cap: kept (or banked, by the Galactic Bank's own
+# sweep), or invested in an index of every listed company (galactic_overhaul_gsm.7). Only offered while
+# Galactic Stock Market (Workshop 3813910097) is running.
+go_trade_surplus = {
+	category = { economy galactic_overhaul }
+	potential = {
+		is_country_type = default
+		has_global_flag = gsm_initialized
+	}
+
+	allow = {
+		always = yes
+	}
+
+	option = {
+		name = "go_ts_off"
+		icon = "GFX_diplomatic_stance_withdrawn"
+		ai_weight = {
+			weight = 100
+		}
+	}
+
+	option = {
+		name = "go_ts_index"
+		icon = "GFX_diplomatic_stance_cooperative"
+		policy_flags = {
+			go_ts_index
+		}
+		ai_weight = {
+			weight = 0
+		}
+	}
+}

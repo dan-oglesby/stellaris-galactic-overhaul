@@ -27,3 +27,11 @@ go_gsm_member_failing = {
 		check_variable = { which = gsm_np_ly value < 0 }
 	}
 }
+
+# Country scope: Surplus Trade Investment is on and the exchange exists (galactic_overhaul_gsm.7).
+# The bank's own deposit stands aside while this holds.
+go_ts_running = {
+	has_policy_flag = go_ts_index
+	has_global_flag = gsm_initialized
+	exists = event_target:gsm_exchange
+}

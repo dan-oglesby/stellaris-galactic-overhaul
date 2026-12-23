@@ -20,3 +20,8 @@
                         # capital (GSM's gsm_cv_<industry>) is at least this: 1.5x GSM's own hurdle (0.008)
 @go_gt_buffer = 0.1     # capital for a viable member whose cash has gone negative: clear it plus this share
                         # of its capital
+
+# Surplus Trade Investment (galactic_overhaul_gsm.7). The band is the bank's (galactic_overhaul_bank_variables).
+@go_ts_trigger_frac = 0.9   # act once trade reaches 90% of its storage (without the bank's bonus)
+@go_ts_keep_frac    = 0.6   # ...and treat everything above 60% as surplus
+@go_ts_index_share  = 0.5   # with the Galactic Bank on, this share goes to the index and the rest to the bank

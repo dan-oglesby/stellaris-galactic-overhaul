@@ -45,3 +45,29 @@ go_bank_do_withdraw_all = {
 	}
 	clear_variable = go_txn
 }
+
+# Country scope. go_bk_base = the trade storage cap WITHOUT the Galactic Bank's own bonus, and go_bk_max =
+# the real cap. Each banking tier adds storage (+25k/+50k/+100k), so a "near the cap" test on the real cap
+# would sit higher at every tier - unreachable at the top one. Used by the bank's sweep
+# (galactic_overhaul.4) and Surplus Trade Investment (galactic_overhaul_gsm.7), so both measure alike.
+go_trade_base_cap = {
+	export_resource_maximum_to_variable = { resource = trade variable = go_bk_max }
+	set_variable = { which = go_bk_base value = go_bk_max }
+	if = {
+		limit = { has_policy_flag = galactic_overhaul_tier_conservative }
+		subtract_variable = { which = go_bk_base value = @go_bank_cap_bonus_cons }
+	}
+	else_if = {
+		limit = { has_policy_flag = galactic_overhaul_tier_aggressive }
+		subtract_variable = { which = go_bk_base value = @go_bank_cap_bonus_agg }
+	}
+	else_if = {
+		limit = { has_policy_flag = galactic_overhaul_tier_standard }
+		subtract_variable = { which = go_bk_base value = @go_bank_cap_bonus_std }
+	}
+	# never let the base collapse to zero/negative if a modifier changes underneath us
+	if = {
+		limit = { check_variable = { which = go_bk_base value < 10000 } }
+		set_variable = { which = go_bk_base value = 10000 }
+	}
+}

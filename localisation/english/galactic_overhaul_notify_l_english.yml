@@ -5,6 +5,7 @@
 
  GO_MSG_DEFAULTS_APPLIED:0 "Galactic Overhaul has switched on its automations for this game: §HColonisation§!, §HScience§!, §HSmart Build§! and the §HTreasury Desk§! (Opportunistic). §HTaxation§! and §HBranch Offices§! were set where your government allows them.\n\nEach can be changed under §HPolicies§!. This happens once per game."
  GO_MSG_DEFAULT_BANK:0 "The Galactic Bank is chartered. Your §HTreasury Reserve§! has been set to §HStandard§!.\n\nYou can change it under §HPolicies§!. This happens once per game."
+ GO_MSG_DEFAULT_SURPLUS:0 "The Galactic Stock Market is open. Your §HSurplus Trade Investment§! has been set to §HInvest in the Index§!: trade piling up near your storage limit is invested across every listed company.\n\nYou can change this under §HPolicies§!. This happens once per game."
  GO_MSG_DEFAULT_SPLIT:0 "Your §HGroup Dividend Split§! has been set to §HThree Quarters In§!: three quarters of your dividends go into the holding group and a quarter stays as trade.\n\nYou can change this under §HPolicies§!. This happens once per game."
  GO_MSG_DEFAULT_DRIP:0 "Your first holding group has formed. Your §HDividends§! now go §HInto Holding Group§!.\n\nYou can change this under §HPolicies§!. This happens once per game."
  GO_MSG_BRANCH_OPENED:0 "Branch Office Automation opened a branch office on §H$PLANET$§!."
